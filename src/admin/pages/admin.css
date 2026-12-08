@@ -1654,3 +1654,13 @@ body:has(.trow.dragging) { user-select: none; cursor: grabbing; }
 .review-state.rejected { opacity: 0.6; }
 .review-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .review-acts .courier-btn { margin: 0; }
+
+/* Abandoned cart: contact, and the follow-up email. */
+.ac-contact { margin-top: 3px; }
+.ac-contact a { color: var(--cobalt); }
+.admin .main .ac-mail { margin-top: 6px; border: 1px solid var(--steel-line); background: none; color: var(--ink); border-radius: 999px; padding: 4px 11px; font: inherit; font-size: 11px; cursor: pointer; }
+.admin .main .ac-mail:hover { border-color: var(--cobalt); color: var(--cobalt); }
+.ac-sent { font-size: 10.5px; margin-top: 4px; }
+.ac-compose { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 14px; font-size: 12px; }
+.ac-compose textarea { resize: vertical; font-family: inherit; line-height: 1.5; }
+.ac-compose-actions { display: flex; gap: 8px; flex-wrap: wrap; }
