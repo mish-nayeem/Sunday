@@ -1671,3 +1671,12 @@ body:has(.trow.dragging) { user-select: none; cursor: grabbing; }
 /* An order card's coming-back / partly delivered tags. */
 .admin .ocard-name .ret-tag { display: inline-block; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; margin-left: 8px; font-size: 10.5px; letter-spacing: 0.05em; font-weight: 700; white-space: nowrap; border-radius: 999px; padding: 3px 9px; background: color-mix(in srgb, var(--pill-returned, #8e44ad) 16%, transparent); color: var(--pill-returned, #8e44ad); }
 .admin .ocard-name .ret-tag.open { background: color-mix(in srgb, var(--pill-pending, #d08a12) 16%, transparent); color: var(--pill-pending, #b0700c); }
+/* Abandoned cart: contact, and the follow-up email. */
+.ac-contact { margin-top: 3px; }
+.ac-contact a { color: var(--cobalt); }
+.admin .main .ac-mail { margin-top: 6px; border: 1px solid var(--steel-line); background: none; color: var(--ink); border-radius: 999px; padding: 4px 11px; font: inherit; font-size: 11px; cursor: pointer; }
+.admin .main .ac-mail:hover { border-color: var(--cobalt); color: var(--cobalt); }
+.ac-sent { font-size: 10.5px; margin-top: 4px; }
+.ac-compose { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 14px; font-size: 12px; }
+.ac-compose textarea { resize: vertical; font-family: inherit; line-height: 1.5; }
+.ac-compose-actions { display: flex; gap: 8px; flex-wrap: wrap; }

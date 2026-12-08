@@ -7,6 +7,9 @@
 // SUNDAY letter style.
 //
 // Body: { orderId, subject, text }   (orderId = the order number, SND-…)
+// — or { cartId, subject, text } for an abandoned cart (Orders → Abandoned
+// cart → Email): its customer_email, and the cart is marked emailed
+// (emailed_at, email_count).
 // Secrets: BREVO_API_KEY, BREVO_SENDER_EMAIL, BREVO_SENDER_NAME (already set).
 // Only the admin's own login can send (see _shared/admin.ts).
 
@@ -51,7 +54,7 @@ function letter(text: string): string {
       <div style="font-size:24px;font-weight:bold;letter-spacing:2px;color:#141414;">SUNDAY</div>
       <div style="margin-top:22px;">${paras}</div>
       <div style="margin-top:28px;padding-top:16px;border-top:1px solid #E4E2DF;font-size:11px;color:#6E6E6E;line-height:1.6;">
-        Questions? Reply to this email with your order number.<br>
+        Questions? Just reply to this email.<br>
         SUNDAY · Bangladesh
       </div>
     </div>
@@ -64,15 +67,29 @@ Deno.serve(async (req) => {
     const db = serviceClient()
     if (!(await isAdminRequest(req, db))) return json({ error: 'Not allowed' }, 403)
 
-    const { orderId, subject, text } = await req.json().catch(() => ({}))
-    if (!orderId || !String(subject || '').trim() || !String(text || '').trim()) {
-      return json({ error: 'orderId, subject and text are required' }, 400)
+    const { orderId, cartId, subject, text } = await req.json().catch(() => ({}))
+    if ((!orderId && !cartId) || !String(subject || '').trim() || !String(text || '').trim()) {
+      return json({ error: 'orderId (or cartId), subject and text are required' }, 400)
     }
 
-    const { data: o, error } = await db.from('orders').select('email, full_name').eq('order_id', orderId).maybeSingle()
-    if (error) throw new Error(error.message)
+    let o: { email?: string | null; full_name?: string | null } | null = null
+    if (cartId) {
+      const { data, error } = await db
+        .from('abandoned_carts')
+        .select('customer_email, customer_name, converted_order_id')
+        .eq('session_id', String(cartId))
+        .maybeSingle()
+      if (error) throw new Error(error.message)
+      if (!data) return json({ error: 'That cart is no longer on the list.' }, 400)
+      if (data.converted_order_id) return json({ error: `They already ordered (${data.converted_order_id}).` }, 400)
+      o = { email: data.customer_email, full_name: data.customer_name }
+    } else {
+      const { data, error } = await db.from('orders').select('email, full_name').eq('order_id', orderId).maybeSingle()
+      if (error) throw new Error(error.message)
+      o = data
+    }
     const email = String(o?.email || '').trim()
-    if (!email) return json({ error: 'This order has no email address.' }, 400)
+    if (!email) return json({ error: cartId ? 'This cart has no email address.' : 'This order has no email address.' }, 400)
 
     const apiKey = Deno.env.get('BREVO_API_KEY')
     const fromEmail = Deno.env.get('BREVO_SENDER_EMAIL') || Deno.env.get('BREVO_FROM_EMAIL')
@@ -91,6 +108,13 @@ Deno.serve(async (req) => {
       }),
     })
     if (!res.ok) throw new Error(`Brevo ${res.status}: ${(await res.text()).slice(0, 200)}`)
+    if (cartId) {
+      // Marked written to: the list shows when, and how many times.
+      const { data: c } = await db.from('abandoned_carts').select('email_count').eq('session_id', String(cartId)).maybeSingle()
+      await db.from('abandoned_carts')
+        .update({ emailed_at: new Date().toISOString(), email_count: (Number(c?.email_count) || 0) + 1 })
+        .eq('session_id', String(cartId))
+    }
     return json({ ok: true, to: email })
   } catch (err) {
     Sentry.captureException(err)

@@ -28,7 +28,7 @@ function getSessionId() {
 // visitor can't read abandoned_carts, and without that Postgres refuses the
 // upsert this used to be (see supabase-migration-abandoned-cart-rpc.sql).
 // supabase-js hands errors back instead of throwing, so they're read here.
-export async function saveAbandonedCart({ name, phone, items, cartValue }) {
+export async function saveAbandonedCart({ name, phone, email, items, cartValue }) {
   if (!items || items.length === 0) return
 
   const { error } = await supabase.rpc('save_abandoned_cart', {
@@ -37,6 +37,8 @@ export async function saveAbandonedCart({ name, phone, items, cartValue }) {
     p_phone: phone || null,
     p_items: items,
     p_cart_value: cartValue,
+    // So the admin can follow up by email (Orders → Abandoned cart).
+    p_email: email || null,
   })
 
   if (error) console.warn('[AbandonedCart] save failed:', error.message)

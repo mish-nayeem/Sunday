@@ -162,19 +162,20 @@ export default function Checkout() {
   }, [cart, subtotal]);
 
   // A checkout that's never finished shows up in Admin → Orders → Abandoned
-  // cart, once there's a name or phone to follow up with.
+  // cart, once there's a name, phone or email to follow up with.
   useEffect(() => {
-    if (!form.full_name.trim() && !form.mobile.trim()) return;
+    if (!form.full_name.trim() && !form.mobile.trim() && !form.email.trim()) return;
     const t = setTimeout(() => {
       saveAbandonedCart({
         name: form.full_name,
         phone: form.mobile,
+        email: form.email,
         items: cart.map((i) => ({ product_id: i.productId, product_name: i.name, size: i.size, qty: i.quantity, price: i.price })),
         cartValue: subtotal,
       });
     }, 1500);
     return () => clearTimeout(t);
-  }, [form.full_name, form.mobile, cart, subtotal]);
+  }, [form.full_name, form.mobile, form.email, cart, subtotal]);
 
   const applyCoupon = async () => {
     if (!couponInput.trim()) return;
