@@ -127,6 +127,13 @@ export default function ManualOrderForm({ products, onCancel, onDone }) {
   })
   const [source, setSource] = useState(DM_SOURCES[0].value)
   const [trxId, setTrxId] = useState('')
+  // The customer paid the whole order by bKash already: nothing for the
+  // rider to collect, and it counts toward revenue from today.
+  const [payFull, setPayFull] = useState(false)
+  // Typed by hand: the total (a lower price for someone known) and the
+  // advance already paid. Empty means the usual amount.
+  const [totalTyped, setTotalTyped] = useState('')
+  const [advanceTyped, setAdvanceTyped] = useState('')
   const [items, setItems] = useState([])
   const [draft, setDraft] = useState(EMPTY_DRAFT)
   // Gemini's guesses, left for a person to confirm — never added on their own.
@@ -147,8 +154,13 @@ export default function ManualOrderForm({ products, onCancel, onDone }) {
   }, [])
 
   const subtotal = items.reduce((sum, it) => sum + it.price * it.qty, 0)
+  // The shop's usual bill, then what was agreed.
   const bill = useMemo(() => quote(subtotal, form.district), [subtotal, form.district])
-  const needsAdvance = bill.advance > 0
+  const total = totalTyped === '' ? bill.total : Math.max(0, Number(totalTyped) || 0)
+  const discount = Math.max(0, bill.total - total)
+  const advance = payFull ? total : advanceTyped === '' ? Math.min(bill.advance, total) : Math.max(0, Number(advanceTyped) || 0)
+  const due = Math.max(0, total - advance)
+  const needsAdvance = advance > 0
 
   function handleChange(e) {
     setForm({ ...form, [e.target.name]: e.target.value })
@@ -267,6 +279,14 @@ export default function ManualOrderForm({ products, onCancel, onDone }) {
       setError('Name, phone, address and district are required.')
       return
     }
+    if (total > bill.total) {
+      setError(`The total can't be more than the usual ${taka(bill.total)}. Add the items instead.`)
+      return
+    }
+    if (advance > total) {
+      setError("The advance can't be more than the total.")
+      return
+    }
     if (needsAdvance && trxId.trim() && !isTrxId(trxId)) {
       setError('That does not look like a bKash transaction ID.')
       return
@@ -288,8 +308,10 @@ export default function ManualOrderForm({ products, onCancel, onDone }) {
         subtotal,
         delivery_zone: bill.zone?.key || null,
         delivery_fee: bill.fee,
-        total: bill.total,
-        advance_amount: bill.advance,
+        total,
+        // A lower total than the usual bill is a discount (place_order).
+        discount_amount: discount,
+        advance_amount: advance,
         advance_method: needsAdvance ? 'bkash' : null,
         advance_trx_id: finalTrxId,
         utm_source: source,
@@ -474,7 +496,7 @@ export default function ManualOrderForm({ products, onCancel, onDone }) {
 
         {/* ---- Summary, kept in view on a PC ---- */}
         <aside className="mof-side">
-          <Box title="SUMMARY" tip="The bill, worked out as on the website: items, then delivery for the district. Outside the advance-free zone an advance is due by bKash — enter its transaction ID if it's already been paid.">
+          <Box title="SUMMARY" tip="The bill, worked out as on the website: items, then delivery for the district. Type a lower Total for someone you know (the difference shows as a discount), and the Advance they already paid by bKash, any amount — enter its transaction ID too. The rider collects Total − Advance.">
             <div className="mof-sum">
               <div className="mof-sum-row"><span>Items</span><span className="mono">{pieces} piece{pieces === 1 ? '' : 's'}</span></div>
               <div className="mof-sum-row"><span>Subtotal</span><span className="mono">{taka(subtotal)}</span></div>
@@ -482,11 +504,54 @@ export default function ManualOrderForm({ products, onCancel, onDone }) {
                 <span>Delivery{bill.zone ? <em className="mono"> · {bill.zone.label}</em> : ''}</span>
                 <span className="mono">{form.district ? taka(bill.fee) : 'pick a district'}</span>
               </div>
-              <div className="mof-sum-row total"><span>Total</span><span className="mono">{taka(bill.total)}</span></div>
-              {needsAdvance && (
-                <div className="mof-sum-row adv"><span>Advance (bKash)</span><span className="mono">{taka(bill.advance)}</span></div>
+              <label className="mof-sum-row total mof-edit">
+                <span>Total <em className="mono">type to change</em></span>
+                <span className="mof-amt">
+                  <span className="mono">৳</span>
+                  <input
+                    className="mono"
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    aria-label="Total"
+                    value={totalTyped === '' ? String(bill.total) : totalTyped}
+                    onChange={(e) => setTotalTyped(e.target.value === String(bill.total) ? '' : e.target.value)}
+                  />
+                </span>
+              </label>
+              {discount > 0 && (
+                <div className="mof-sum-row disc">
+                  <span>Discount <em className="mono">usual {taka(bill.total)}</em></span>
+                  <span className="mono">− {taka(discount)}</span>
+                  <button type="button" className="mof-reset mono" onClick={() => setTotalTyped('')}>reset</button>
+                </div>
               )}
+              <label className="mof-sum-row adv mof-edit">
+                <span>{payFull ? 'Paid in full (bKash)' : 'Advance paid (bKash)'}</span>
+                <span className="mof-amt">
+                  <span className="mono">৳</span>
+                  <input
+                    className="mono"
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    aria-label="Advance"
+                    disabled={payFull}
+                    value={payFull ? String(total) : advanceTyped === '' ? String(Math.min(bill.advance, total)) : advanceTyped}
+                    onChange={(e) => setAdvanceTyped(e.target.value)}
+                  />
+                </span>
+              </label>
+              <div className="mof-sum-row"><span>Rider collects</span><span className="mono">{taka(due)}</span></div>
             </div>
+
+            <label className="mof-payfull">
+              <input type="checkbox" checked={payFull} onChange={(e) => setPayFull(e.target.checked)} />
+              <span>
+                <b>Fully paid by bKash</b>
+                <em className="mono">The whole {form.district ? taka(total) : 'total'} is paid, so the rider collects nothing and it's added to revenue now.</em>
+              </span>
+            </label>
 
             {needsAdvance && (
               <label className="pf-field mof-trx">
@@ -498,7 +563,7 @@ export default function ManualOrderForm({ products, onCancel, onDone }) {
             {error && <div className="pf-error mono mof-error">{error}</div>}
 
             <button type="submit" className="mof-submit mono" disabled={submitting}>
-              {submitting ? 'Placing order…' : `Place order${items.length ? ` · ${taka(bill.total)}` : ''}`}
+              {submitting ? 'Placing order…' : `Place order${items.length ? ` · ${taka(total)}` : ''}`}
             </button>
             <div className="mof-checks mono">
               <span className={items.length ? 'ok' : ''}>{items.length ? '✓' : '○'} Items</span>

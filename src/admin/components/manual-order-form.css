@@ -302,3 +302,23 @@
   .mof-item-x { grid-column: 3; grid-row: 1; justify-self: end; align-self: start; }
   .mof-item-thumb { grid-row: 1 / 3; }
 }
+
+/* "Fully paid by bKash": the whole order is in, nothing for the rider. */
+.mof-payfull { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line, #C9C6BA); border-radius: 10px; cursor: pointer; font-size: 13px; }
+.mof-payfull input { margin-top: 2px; accent-color: var(--cobalt); }
+.mof-payfull b { display: block; font-weight: 700; }
+.mof-payfull em { display: block; font-style: normal; font-size: 11px; color: var(--steel); margin-top: 2px; line-height: 1.4; }
+
+/* Typed total and advance. */
+.mof-edit { cursor: text; align-items: center; }
+.mof-edit em { display: block; font-style: normal; font-size: 10px; color: var(--steel); font-weight: 400; }
+.mof-amt { display: inline-flex; align-items: center; gap: 4px; }
+.mof-amt input {
+  width: 96px; text-align: right; font: inherit; font-size: inherit; font-weight: inherit; color: inherit;
+  padding: 4px 8px; border-radius: 8px; border: 1px dashed color-mix(in srgb, currentColor 40%, transparent); background: transparent;
+}
+.mof-amt input:focus { outline: none; border-style: solid; border-color: var(--cobalt); }
+.mof-amt input:disabled { border-color: transparent; }
+.mof-sum-row.disc { color: var(--pill-delivered, #0b7a3b); font-size: 12.5px; flex-wrap: wrap; }
+.mof-sum-row.disc em { font-style: normal; font-size: 10px; color: var(--steel); margin-left: 4px; }
+.mof-reset { border: none; background: none; color: var(--steel); text-decoration: underline; cursor: pointer; font-size: 11px; padding: 0; }
