@@ -1654,3 +1654,20 @@ body:has(.trow.dragging) { user-select: none; cursor: grabbing; }
 .review-state.rejected { opacity: 0.6; }
 .review-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .review-acts .courier-btn { margin: 0; }
+
+/* Pieces coming back from a delivery, and receiving them (Admin.jsx). */
+.oitem-back { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; font-size: 11px; color: var(--ink); }
+.oitem-coming { color: var(--signal); font-weight: 700; }
+.oitem-got { display: inline-flex; align-items: center; gap: 6px; color: var(--steel); }
+.admin .main .oitem-recv { border: 1px solid var(--steel-line); background: none; color: var(--ink); border-radius: 999px; padding: 3px 9px; font: inherit; font-size: 10.5px; cursor: pointer; }
+.admin .main .oitem-recv.good:hover { border-color: var(--cobalt); color: var(--cobalt); }
+.admin .main .oitem-recv.bad:hover { border-color: var(--signal); color: var(--signal); }
+.admin .main .oitem-recv.undo { padding: 1px 7px; }
+.admin .main .oitem-recv.all { display: block; margin-top: 10px; padding: 7px 12px; }
+.admin .main .oitem-recv:disabled { opacity: 0.5; cursor: default; }
+.oitem-partial { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 4px; padding: 10px 12px; border: 1px solid var(--signal); border-radius: 12px; font-size: 11.5px; color: var(--ink); }
+/* Delivered, but some pieces handed back (isPartlyDelivered). */
+.admin .status-select.delivered.partly { background: color-mix(in srgb, #c27a00 16%, transparent); color: #c27a00; border-color: transparent; }
+/* An order card's coming-back / partly delivered tags. */
+.admin .ocard-name .ret-tag { display: inline-block; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; margin-left: 8px; font-size: 10.5px; letter-spacing: 0.05em; font-weight: 700; white-space: nowrap; border-radius: 999px; padding: 3px 9px; background: color-mix(in srgb, var(--pill-returned, #8e44ad) 16%, transparent); color: var(--pill-returned, #8e44ad); }
+.admin .ocard-name .ret-tag.open { background: color-mix(in srgb, var(--pill-pending, #d08a12) 16%, transparent); color: var(--pill-pending, #b0700c); }

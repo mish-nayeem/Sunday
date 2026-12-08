@@ -12,6 +12,13 @@ import {
   courierReturned,
   setReturnFeePaid,
   rejectOrderItem,
+  REJECT_REASONS,
+  backCounts,
+  comingBackOf,
+  isPartlyDelivered,
+  receiveBack,
+  undoReceiveBack,
+  clearPartial,
   COD_FEE_RATE,
   dailySeries,
   monthlySeries,
@@ -55,6 +62,7 @@ import AboutManager from '../components/AboutManager.jsx'
 import BusinessDetailsManager from '../components/BusinessDetailsManager.jsx'
 import BkashPaymentManager from '../components/BkashPaymentManager.jsx'
 import DamagedPieces from '../components/DamagedPieces.jsx'
+import HandedBack from '../components/HandedBack.jsx'
 import PromoManager from '../components/PromoManager.jsx'
 import LinkGenerator from '../components/LinkGenerator.jsx'
 import AudienceManager from '../components/AudienceManager.jsx'
@@ -226,6 +234,7 @@ const PRODUCTS_SUBS = [
   { key: 'drops', label: 'Stock & sales' },
   { key: 'margin', label: 'Cost & margin' },
   { key: 'damaged', label: 'Damaged' },
+  { key: 'handed', label: 'Handed back' },
   { key: 'collections', label: 'Collections' },
 ]
 
@@ -611,6 +620,15 @@ export default function Admin() {
   // ✕ on an order line: which one is asking, and which is saving.
   const [rejectAsk, setRejectAsk] = useState(null)
   const [rejectBusy, setRejectBusy] = useState(null)
+  // Receiving pieces that came back (`orderId:line` while it saves).
+  const [backBusy, setBackBusy] = useState(null)
+  async function onReceive(orderId, line, good, damaged) {
+    setBackBusy(`${orderId}:${line}`)
+    const { error } = good < 0 ? await undoReceiveBack(orderId, line) : await receiveBack(orderId, line, good, damaged)
+    setBackBusy(null)
+    if (error) setLoadError(error)
+    else reload()
+  }
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState('')
   const [savingId, setSavingId] = useState(null)
@@ -1053,13 +1071,13 @@ export default function Admin() {
           </div>
           <div className="osheet-head-right">
             <select
-              className={`status-select ${o.status} mono`}
+              className={`status-select ${o.status}${isPartlyDelivered(o) ? ' partly' : ''} mono`}
               value={o.status}
               disabled={savingId === o.id}
               onChange={(e) => handleStatusChange(o.id, e.target.value)}
             >
               {STATUSES.map((st) => (
-                <option key={st} value={st}>{st}</option>
+                <option key={st} value={st}>{st === 'delivered' && isPartlyDelivered(o) ? 'partly delivered' : st}</option>
               ))}
             </select>
             <button type="button" className="osheet-close" onClick={() => setExpanded(null)} aria-label="Close">✕</button>
@@ -1070,9 +1088,10 @@ export default function Admin() {
           <div className="osec-label mono">
             ITEMS · {(o.order_items || []).reduce((n, it) => n + Number(it.ordered_qty ?? it.qty), 0)} pcs{' '}
             <InfoTip>
-              <p><b>✕ on an item</b> — the customer kept the rest but handed this one back to the rider. It goes back into stock, comes off the cash to collect and stops counting as sold. Then set the order to <b>delivered</b> for the rest.</p>
+              <p><b>✕ on an item</b> — the customer kept the rest but handed this one back to the rider, and why. It comes off the cash to collect and stops counting as sold, and shows as <b>coming back</b>. Then set the order to <b>delivered</b> for the rest.</p>
+              <p>Whole parcel came back (couldn't reach the customer, or refused)? Set the status to <b>returned</b> instead — every piece shows as coming back.</p>
+              <p>Coming-back pieces go into stock only when the parcel is in your hands: <b>+1 in stock</b> for each piece in good shape, <b>+1 damaged</b> for one that can't be sold (it shows in Products → Damaged). Until then the size isn't sold twice. ↺ undoes it.</p>
               <p>Tap ✕ again (Undo) if it was a mistake.</p>
-              <p>Whole parcel came back (couldn't reach the customer, or refused)? Set the status to <b>returned</b> instead — every piece goes back into stock.</p>
             </InfoTip>
           </div>
           {(o.order_items || []).map((it) => {
@@ -1101,27 +1120,53 @@ export default function Admin() {
                     {' '}· {it.size} × {ordered}
                     {it.exchanged_from && <span className="ditem-swap"> · exchanged from {it.exchanged_from}</span>}
                     {refundedBack > 0 && <span className="ditem-back"> · {refundedBack} refunded</span>}
-                    {door > 0 && <span className="ditem-back"> · returned at door, back in stock</span>}
+                    {door > 0 && <span className="ditem-back"> · {door} handed back at the door{it.reject_reason && it.reject_reason !== 'other' ? ` (${(REJECT_REASONS.find((r) => r.key === it.reject_reason)?.label || '').toLowerCase()})` : ''}</span>}
                   </span>
+                  {(() => {
+                    // Pieces coming back from the delivery: into stock once in hand.
+                    const bc = backCounts(it)
+                    if (!bc.expected) return null
+                    const busy = backBusy === `${o.id}:${it.id}`
+                    return (
+                      <span className="oitem-back mono">
+                        {bc.coming > 0 && (
+                          <>
+                            <span className="oitem-coming">{bc.coming} coming back</span>
+                            <button type="button" className="oitem-recv good" disabled={busy} onClick={() => onReceive(o.id, it.id, 1, 0)} title="Arrived in good shape — into stock">+1 in stock</button>
+                            <button type="button" className="oitem-recv bad" disabled={busy} onClick={() => onReceive(o.id, it.id, 0, 1)} title="Arrived damaged — not for sale">+1 damaged</button>
+                          </>
+                        )}
+                        {(bc.good > 0 || bc.damaged > 0) && (
+                          <span className="oitem-got">
+                            received{bc.good > 0 && ` · ${bc.good} in stock`}{bc.damaged > 0 && ` · ${bc.damaged} damaged`}
+                            <button type="button" className="oitem-recv undo" disabled={busy} onClick={() => onReceive(o.id, it.id, -1, 0)} title="Undo — not received after all" aria-label={`Undo receiving ${it.product_name}`}>↺</button>
+                          </span>
+                        )}
+                      </span>
+                    )
+                  })()}
                   {rejectAsk === it.id && (
                     <span className="oitem-ask mono">
-                      {door ? 'Undo — this piece was delivered after all?' : 'Customer handed this back to the rider?'}
-                      <button
-                        type="button"
-                        className="ab-yes"
-                        disabled={rejectBusy === it.id}
-                        onClick={async () => {
-                          setRejectBusy(it.id)
-                          const { error } = await rejectOrderItem(o.id, it.id, door > 0)
-                          setRejectBusy(null)
-                          setRejectAsk(null)
-                          if (error) setLoadError(error)
-                          else reload()
-                        }}
-                      >
-                        {rejectBusy === it.id ? '…' : 'Yes'}
-                      </button>
-                      <button type="button" className="ab-no" onClick={() => setRejectAsk(null)}>No</button>
+                      {door ? 'Undo — this piece was delivered after all?' : 'Handed back to the rider — why?'}
+                      {(door ? [{ key: null, label: 'Yes' }] : REJECT_REASONS).map((r) => (
+                        <button
+                          key={r.key || 'yes'}
+                          type="button"
+                          className="ab-yes"
+                          disabled={rejectBusy === it.id}
+                          onClick={async () => {
+                            setRejectBusy(it.id)
+                            const { error } = await rejectOrderItem(o.id, it.id, door > 0, r.key)
+                            setRejectBusy(null)
+                            setRejectAsk(null)
+                            if (error) setLoadError(error)
+                            else reload()
+                          }}
+                        >
+                          {rejectBusy === it.id ? '…' : r.label}
+                        </button>
+                      ))}
+                      <button type="button" className="ab-no" onClick={() => setRejectAsk(null)}>{door ? 'No' : 'Cancel'}</button>
                     </span>
                   )}
                 </span>
@@ -1130,7 +1175,7 @@ export default function Admin() {
                   <button
                     type="button"
                     className={`oitem-x ${door ? 'on' : ''}`}
-                    title={door ? 'Undo — put it back on the order' : 'Returned at the door — back into stock'}
+                    title={door ? 'Undo — put it back on the order' : 'Handed back at the door — coming back'}
                     aria-label={door ? `Undo return of ${it.product_name}` : `${it.product_name} returned at the door`}
                     onClick={() => setRejectAsk(rejectAsk === it.id ? null : it.id)}
                   >
@@ -1140,7 +1185,47 @@ export default function Admin() {
               </div>
             )
           })}
+          {o.partial_check && (
+            // The courier says "partly delivered": which pieces came back?
+            <div className="oitem-partial mono">
+              The courier says <b>partly delivered</b>. Tap ✕ on each piece the customer handed back.
+              <button
+                type="button"
+                className="oitem-recv"
+                disabled={backBusy !== null}
+                onClick={async () => {
+                  setBackBusy(o.id)
+                  const { error } = await clearPartial(o.id)
+                  setBackBusy(null)
+                  if (error) setLoadError(error)
+                  else reload()
+                }}
+              >
+                Nothing came back
+              </button>
+            </div>
+          )}
           {(!o.order_items || o.order_items.length === 0) && <div className="mono dim">No line items recorded.</div>}
+          {comingBackOf(o) > 1 && (
+            <button
+              type="button"
+              className="oitem-recv good all mono"
+              disabled={backBusy !== null}
+              onClick={async () => {
+                for (const it of o.order_items || []) {
+                  const { coming } = backCounts(it)
+                  if (!coming) continue
+                  setBackBusy(`${o.id}:${it.id}`)
+                  const { error } = await receiveBack(o.id, it.id, coming, 0)
+                  if (error) { setLoadError(error); break }
+                }
+                setBackBusy(null)
+                reload()
+              }}
+            >
+              All {comingBackOf(o)} pieces arrived in good shape — into stock
+            </button>
+          )}
           {/* An exchange or refund asked for and not done yet: what, and the money it means. */}
           {asked.map((r) => {
             const diff = r.kind === 'exchange' ? exchangeDiff(r.items) : 0
@@ -1357,7 +1442,10 @@ export default function Admin() {
 
   const filteredOrders = useMemo(() => {
     const byStatus =
-      statusFilter === 'all' ? orders : orders.filter((o) => o.status === statusFilter)
+      statusFilter === 'all' ? orders
+        : statusFilter === 'coming' ? orders.filter((o) => comingBackOf(o) > 0 || o.partial_check)
+          : statusFilter === 'partly' ? orders.filter(isPartlyDelivered)
+            : orders.filter((o) => o.status === statusFilter)
 
     if (!search.trim()) return byStatus
 
@@ -1394,11 +1482,14 @@ export default function Admin() {
 
     if (error) {
       setSavingId(null)
-      setLoadError("Couldn't update that order's status. Try again.")
+      setLoadError(/already received back/.test(error.message || '') ? error.message : "Couldn't update that order's status. Try again.")
       return
     }
 
+    const before = orders.find((o) => o.id === orderId)?.status
     setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status } : o)))
+    // Returned (or back from it): its pieces' coming-back counts changed.
+    if (status === 'returned' || before === 'returned') reload()
 
     // Emails the customer if the new status is one worth telling them about.
     // The status change is already saved, so a mail failure is logged and
@@ -1642,6 +1733,8 @@ export default function Admin() {
     delivered: stats.delivered,
     returned: stats.returned,
     cancelled: stats.cancelled,
+    partly: orders.filter(isPartlyDelivered).length,
+    coming: orders.filter((o) => comingBackOf(o) > 0 || o.partial_check).length,
   }
 
   // Refund / exchange requests customers sent from the Support page that the
@@ -2028,16 +2121,17 @@ export default function Admin() {
           {ordersSub === 'list' && (
           <section className="panel">
             <div className="chips mono">
-              {['all', ...STATUSES].map((s) => (
+              {['all', ...STATUSES, 'partly', 'coming'].map((s) => (
                 <button
                   key={s}
+                  title={s === 'coming' ? 'Pieces on their way back from a delivery — receive them when the parcel is in hand' : undefined}
                   className={`chip ${s} ${statusFilter === s ? 'on' : ''}`}
                   onClick={() => {
                     setStatusFilter(s)
                     setExpanded(null)
                   }}
                 >
-                  {s === 'all' ? 'ALL' : s.toUpperCase()}
+                  {s === 'all' ? 'ALL' : s === 'coming' ? 'COMING BACK' : s === 'partly' ? 'PARTLY DELIVERED' : s.toUpperCase()}
                   <span className="chip-count">{statusCounts[s]}</span>
                 </button>
               ))}
@@ -2103,6 +2197,12 @@ export default function Admin() {
                       ) : risk.level === 'risk' && (
                         <span className="risk-tag mono" title="Refused or cancelled before — this number pays Tk 200 first on new orders">{risk.cancelled} CANCELLED</span>
                       )}
+                      {comingBackOf(o) > 0 && (
+                        <span className="ret-tag open mono">{comingBackOf(o)} COMING BACK</span>
+                      )}
+                      {o.partial_check && (
+                        <span className="ret-tag open mono">MARK WHAT CAME BACK</span>
+                      )}
                     </div>
 
                     <div className="ocard-meta">
@@ -2111,14 +2211,14 @@ export default function Admin() {
                         <span>{orderWhen(o.created_at)}</span>
                       </span>
                       <select
-                        className={`status-select ${o.status} mono`}
+                        className={`status-select ${o.status}${isPartlyDelivered(o) ? ' partly' : ''} mono`}
                         value={o.status}
                         disabled={savingId === o.id}
                         onClick={(e) => e.stopPropagation()}
                         onChange={(e) => handleStatusChange(o.id, e.target.value)}
                       >
                         {STATUSES.map((st) => (
-                          <option key={st} value={st}>{st}</option>
+                          <option key={st} value={st}>{st === 'delivered' && isPartlyDelivered(o) ? 'partly delivered' : st}</option>
                         ))}
                       </select>
                     </div>
@@ -2576,7 +2676,8 @@ export default function Admin() {
           )}
 
           {productsSub === 'drops' && <DropReport products={products} orders={orders} />}
-          {productsSub === 'damaged' && <DamagedPieces returns={returns} products={products} onOpenOrder={openOrder} />}
+          {productsSub === 'damaged' && <DamagedPieces returns={returns} orders={orders} products={products} onOpenOrder={openOrder} />}
+          {productsSub === 'handed' && <HandedBack orders={orders} products={products} onOpenOrder={openOrder} />}
 
           {productsSub === 'margin' && (
             <div className="margin-views mono" role="tablist">
