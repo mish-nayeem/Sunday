@@ -405,3 +405,48 @@ begin
 end;
 $$;
 revoke all on function public.courier_moves_order() from public, anon, authenticated;
+
+-- Deleting test orders (as in 20261116130000_admin_code_deletes): pieces
+-- still coming back and pieces received damaged never really left either,
+-- so they go back into stock too.
+create or replace function public.admin_delete_orders(p_ids text[], p_code text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  o record;
+  l record;
+  n integer := 0;
+  bad text;
+begin
+  if not public.is_admin() then
+    raise exception 'NOT_ALLOWED';
+  end if;
+  if p_ids is null or cardinality(p_ids) = 0 then
+    return jsonb_build_object('deleted', 0);
+  end if;
+  bad := public.admin_check_code('delete_orders', p_code);
+  if bad is not null then
+    return jsonb_build_object('error', bad);
+  end if;
+
+  for o in select order_id, stock_taken from orders where order_id = any(p_ids) for update loop
+    if o.stock_taken then
+      perform public.order_stock_move(o.order_id, 1);
+    end if;
+    for l in select * from order_lines where order_id = o.order_id and back_due + back_damaged_qty > 0 loop
+      perform public.adjust_size_stock(l.product_id, l.size, l.back_due + l.back_damaged_qty);
+    end loop;
+    n := n + 1;
+  end loop;
+
+  update abandoned_carts set converted_order_id = null where converted_order_id = any(p_ids);
+  delete from push_sent where order_id = any(p_ids);
+  delete from orders where order_id = any(p_ids);
+  return jsonb_build_object('deleted', n);
+end;
+$$;
+revoke all on function public.admin_delete_orders(text[], text) from public, anon;
+grant execute on function public.admin_delete_orders(text[], text) to authenticated;

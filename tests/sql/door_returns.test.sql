@@ -14,7 +14,7 @@ $$;
 create function pg_temp.new_order() returns text language plpgsql as $$
 declare r record;
 begin
-  select * into r from public.create_order('Back Buyer', null, '01711111119', 'House 1', 'Dhaka', null, null,
+  select * into r from public.create_order('Back Buyer', null, '0171' || lpad((floor(random() * 9000000) + 1000000)::text, 7, '0'), 'House 1', 'Dhaka', null, null,
     '[{"product_id": "33333333-3333-3333-3333-333333333333", "size": "M", "quantity": 1},
       {"product_id": "33333333-3333-3333-3333-333333333333", "size": "L", "quantity": 1}]', 'cod');
   return r.order_id;
@@ -112,7 +112,24 @@ begin
   raise notice 'ok: courier partial / Return / pickup cancelled';
 end $$;
 
--- 8. Only the admin.
+-- 8. Deleting a test order: its coming-back piece goes back into stock too.
+do $$
+declare oid text; r jsonb; before int;
+begin
+  oid := pg_temp.new_order();
+  perform public.update_order_status(oid, 'shipped');
+  perform public.admin_reject_item(oid, 1, false, 'mind');
+  before := pg_temp.stock('L');
+  insert into admin_action_codes (action, code_hash, expires_at)
+  values ('delete_orders', encode(extensions.digest('123456', 'sha256'), 'hex'), now() + interval '10 minutes');
+  r := public.admin_delete_orders(array[oid], '123456');
+  if (r ->> 'deleted')::int <> 1 then raise exception 'not deleted: %', r; end if;
+  -- The M (still on the order) and the L (coming back) both go back.
+  if pg_temp.stock('L') <> before + 1 then raise exception 'coming-back L lost on delete: % → %', before, pg_temp.stock('L'); end if;
+  raise notice 'ok: deleting a test order puts its coming-back piece into stock';
+end $$;
+
+-- 9. Only the admin.
 reset request.jwt.claims;
 do $$
 begin
