@@ -21,11 +21,11 @@ const RANGES = [
 
 const day = (iso) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—')
 
-export default function DamagedPieces({ returns, products, onOpenOrder }) {
+export default function DamagedPieces({ returns, orders = [], products, onOpenOrder }) {
   const [range, setRange] = useState('all')
   const byId = useMemo(() => new Map(products.map((p) => [String(p.id), p])), [products])
 
-  const pieces = useMemo(() => damagedPieces(returns, byId), [returns, byId])
+  const pieces = useMemo(() => damagedPieces(returns, byId, orders), [returns, byId, orders])
 
   const shown = useMemo(() => {
     if (range === 'all') return pieces

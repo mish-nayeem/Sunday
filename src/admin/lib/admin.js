@@ -227,8 +227,13 @@ export function toPanelOrder(o) {
       qty: Number(it.qty ?? it.quantity) || 0,
       price: Number(it.price) || 0,
       returned_qty: Number(it.returned_qty) || 0,
-      // Handed back to the rider at the door (✕ on the item).
+      // Handed back to the rider at the door (✕ on the item), and why.
       rejected_qty: Number(it.rejected_qty) || 0,
+      reject_reason: it.reject_reason || null,
+      // Coming back from the delivery, and received so far.
+      back_due: Number(it.back_due) || 0,
+      back_received_qty: Number(it.back_received_qty) || 0,
+      back_damaged_qty: Number(it.back_damaged_qty) || 0,
       // Exchanged in Support → Returns & exchanges: what it was before.
       exchanged_from: it.exchanged_from || null,
     })),
@@ -248,22 +253,53 @@ export async function fetchOrders() {
   return { orders: data.map(toPanelOrder).map(netOfRefunds), error: null }
 }
 
-// SUNDAY takes stock off the shelf when an order is delivered (not when it
-// is placed), and puts it back if a delivered order is moved off delivered.
-// update_order_status does both in one transaction — see
-// supabase/migrations/*_admin_panel.sql. `orderId` is the order number.
 // ✕ on one line of an order: the customer handed those pieces back to the
-// rider. They go back into stock and stop counting as sold; `undo` reverses
-// it. `line` is the line's place in the order (order_items[n].id).
-export async function rejectOrderItem(orderId, line, undo = false) {
-  const { error } = await supabase.rpc('admin_reject_item', { p_order_id: orderId, p_line: line, p_undo: undo })
+// rider, for `reason` (REJECT_REASONS). They stop counting as sold and are
+// "coming back" (into stock when received, receiveBack); `undo` reverses it.
+// `line` is the line's place in the order (order_items[n].id).
+export const REJECT_REASONS = [
+  { key: 'size', label: "Size didn't fit" },
+  { key: 'look', label: "Didn't like it" },
+  { key: 'quality', label: 'Quality / fault' },
+  { key: 'mind', label: 'Changed mind / no money' },
+  { key: 'other', label: 'Other' },
+]
+
+export async function rejectOrderItem(orderId, line, undo = false, reason = null) {
+  const { error } = await supabase.rpc('admin_reject_item', { p_order_id: orderId, p_line: line, p_undo: undo, p_reason: undo ? null : reason })
   if (error) {
     console.error('[Supabase] rejectOrderItem failed:', error.message)
     const m = error.message || ''
-    if (m.includes('admin_reject_item')) return { error: 'The ✕ migration hasn’t gone out yet — try again in a minute.' }
-    return { error: m.startsWith('Not enough stock') || m.startsWith('This order') ? m : "Couldn't update that item. Try again." }
+    if (m.includes('admin_reject_item')) return { error: 'The database is not up to date — re-run the Supabase workflow in GitHub → Actions.' }
+    return { error: /^(Not enough stock|This order|This piece)/.test(m) ? m : "Couldn't update that item. Try again." }
   }
   return { error: null }
+}
+
+export { backCounts, comingBackOf, isPartlyDelivered } from './backCounts.js'
+
+const backError = (error, what) => {
+  console.error(`[Supabase] ${what} failed:`, error.message)
+  const m = error.message || ''
+  if (/admin_receive_back|admin_undo_receive_back|admin_clear_partial/.test(m)) return 'The database is not up to date — re-run the Supabase workflow in GitHub → Actions.'
+  return /^(Only |This piece|Not enough stock|Say how many|Pieces of this order|That item)/.test(m) ? m : "Couldn't update that item. Try again."
+}
+
+// `good` pieces of a line arrived fine (into stock), `damaged` didn't.
+export async function receiveBack(orderId, line, good, damaged = 0) {
+  const { error } = await supabase.rpc('admin_receive_back', { p_order_id: orderId, p_line: line, p_good: good, p_damaged: damaged })
+  return { error: error ? backError(error, 'receiveBack') : null }
+}
+
+export async function undoReceiveBack(orderId, line) {
+  const { error } = await supabase.rpc('admin_undo_receive_back', { p_order_id: orderId, p_line: line })
+  return { error: error ? backError(error, 'undoReceiveBack') : null }
+}
+
+// "Nothing came back" on an order the courier marked partly delivered.
+export async function clearPartial(orderId) {
+  const { error } = await supabase.rpc('admin_clear_partial', { p_order_id: orderId })
+  return { error: error ? backError(error, 'clearPartial') : null }
 }
 
 export async function updateOrderStatus(orderId, status) {

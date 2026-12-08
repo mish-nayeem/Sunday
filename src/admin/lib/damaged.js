@@ -5,8 +5,10 @@
 
 export const taka = (n) => '৳ ' + Math.round(Number(n || 0)).toLocaleString()
 
-// returns: the admin's order_returns rows; byId: Map of product id → product.
-export function damagedPieces(returns, byId) {
+// returns: the admin's order_returns rows; byId: Map of product id → product;
+// orders: the panel's orders, for pieces of a delivery that came back (handed
+// back at the door, or the whole order returned) and were received damaged.
+export function damagedPieces(returns, byId, orders = []) {
   const out = []
   for (const r of returns) {
     if (r.status !== 'resolved') continue
@@ -34,6 +36,29 @@ export function damagedPieces(returns, byId) {
         name: x.product_name || p?.name || 'Product',
         variant: p?.variant || '',
         size, qty, price, cost, outcome,
+      })
+    }
+  }
+  for (const o of orders) {
+    for (const it of o.order_items || []) {
+      const qty = Number(it.back_damaged_qty) || 0
+      if (!qty) continue
+      const p = byId.get(String(it.product_id))
+      out.push({
+        key: `o-${o.id}-${it.id}`,
+        at: o.created_at,
+        orderId: o.id,
+        customer: o.customer_name || '',
+        reason: o.status === 'returned' ? 'Order returned' : 'Handed back at the door',
+        note: '',
+        product: p,
+        name: it.product_name || p?.name || 'Product',
+        variant: p?.variant || '',
+        size: it.size,
+        qty,
+        price: Number(it.price) || 0,
+        cost: p?.cost == null || p.cost === '' ? null : Number(p.cost),
+        outcome: 'Came back damaged',
       })
     }
   }
