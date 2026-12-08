@@ -146,6 +146,21 @@ export async function emailCustomer(orderId, subject, text) {
 }
 
 
+// An email to an abandoned cart's customer (send-customer-email with cartId).
+export async function emailCart(cartId, subject, text) {
+  try {
+    const { data, error } = await supabase.functions.invoke('send-customer-email', { body: { cartId, subject, text } })
+    if (error) {
+      let msg = error.message
+      try { msg = (await error.context.clone().json()).error || msg } catch { /* not JSON */ }
+      return { error: msg }
+    }
+    return { error: data?.error || null, to: data?.to }
+  } catch (err) {
+    return { error: err.message }
+  }
+}
+
 export function isNewRequest(r) {
   return r.source === 'customer' && !r.seen_at
 }

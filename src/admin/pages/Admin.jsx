@@ -124,7 +124,8 @@ import AdsRoas from '../components/AdsRoas.jsx'
 import EmailCampaigns from '../components/EmailCampaigns.jsx'
 import SocialTracking from '../components/SocialTracking.jsx'
 import MarketingGuide from '../components/MarketingGuide.jsx'
-import { isNewRequest, exchangeDiff, exchangeIsFree, EXCHANGE_FEE } from '../lib/support.js'
+import { isNewRequest, exchangeDiff, exchangeIsFree, EXCHANGE_FEE, emailCart } from '../lib/support.js'
+import { cartFollowUp, pieceName } from '../lib/cartFollowUp.js'
 import NoticeCenter from '../components/NoticeCenter.jsx'
 import InfoTip from '../components/InfoTip.jsx'
 import EyeToggle from '../components/EyeToggle.jsx'
@@ -701,6 +702,10 @@ export default function Admin() {
   const [ordersSub, setOrdersSub] = useState(() => savedPlace('ordersSub', 'list', ORDERS_SUBS))
   const [returns, setReturns] = useState([])
   const [abandonedCarts, setAbandonedCarts] = useState([])
+  // Writing to an abandoned cart's customer: { id, subject, text } while open.
+  const [cartMail, setCartMail] = useState(null)
+  const [cartMailBusy, setCartMailBusy] = useState(false)
+  const [cartsNote, setCartsNote] = useState('')
   const [clearingCarts, setClearingCarts] = useState(false)
   // Orders → Security → Block list (phones and IPs that can't order).
   const [blockList, setBlockList] = useState([])
@@ -2361,7 +2366,9 @@ export default function Admin() {
               <div className="panel-note" style={{ marginBottom: '18px' }}>
                 Checkouts the storefront saw items reach but never turned into an
                 order. Clears itself the moment that same browser's order goes through.
+                Typed an email at checkout? <b>Email</b> sends them a ready reminder you can change first.
               </div>
+              {cartsNote && <div className="bulk-note mono" style={{ marginBottom: '12px' }}>{cartsNote}</div>}
               {abandonedCarts.length > 0 && (
                 <div style={{ marginBottom: '14px' }}>
                   {clearingCarts ? (
@@ -2384,17 +2391,76 @@ export default function Admin() {
               )}
               {abandonedCarts.length === 0 && <div className="empty mono">Nothing abandoned right now.</div>}
               {abandonedCarts.map((c) => (
-                <div className="mini-row" key={c.session_id}>
-                  <div>
-                    <div className="mini-name">{c.customer_name || 'Anonymous'}</div>
-                    <div className="mini-id mono" style={{ marginTop: '3px' }}>
-                      {(c.items || []).map((it) => `${it.name} × ${it.qty}`).join(', ')}
+                <div className="ac-cart" key={c.session_id}>
+                  <div className="mini-row">
+                    <div>
+                      <div className="mini-name">{c.customer_name || 'Anonymous'}</div>
+                      <div className="mini-id mono" style={{ marginTop: '3px' }}>
+                        {(c.items || []).map((it) => `${pieceName(it)}${it.size ? ` ${it.size}` : ''} × ${it.qty}`).join(', ')}
+                      </div>
+                      {(c.customer_phone || c.customer_email) && (
+                        <div className="mini-id mono ac-contact">
+                          {c.customer_phone && <a href={`tel:${c.customer_phone}`}>{c.customer_phone}</a>}
+                          {c.customer_phone && c.customer_email && ' · '}
+                          {c.customer_email}
+                        </div>
+                      )}
+                    </div>
+                    <div className="mini-right">
+                      <div className="mono">{taka(c.cart_value)}</div>
+                      <div className="mono dim">{shortDate(c.last_active)}</div>
+                      {c.customer_email && cartMail?.id !== c.session_id && (
+                        <button
+                          type="button"
+                          className="ac-mail mono"
+                          onClick={() => { setCartMail({ id: c.session_id, ...cartFollowUp(c) }); setCartsNote('') }}
+                        >
+                          {c.emailed_at ? 'Email again' : 'Email'}
+                        </button>
+                      )}
+                      {c.emailed_at && <div className="mono dim ac-sent">emailed {shortDate(c.emailed_at)}{c.email_count > 1 ? ` · ${c.email_count}×` : ''}</div>}
                     </div>
                   </div>
-                  <div className="mini-right">
-                    <div className="mono">{taka(c.cart_value)}</div>
-                    <div className="mono dim">{shortDate(c.last_active)}</div>
-                  </div>
+                  {cartMail?.id === c.session_id && (
+                    // The follow-up, ready to send — change anything first.
+                    <div className="ac-compose">
+                      <div className="mono">To {c.customer_email}</div>
+                      <input
+                        className="ab-input"
+                        value={cartMail.subject}
+                        onChange={(e) => setCartMail({ ...cartMail, subject: e.target.value })}
+                        aria-label="Subject"
+                      />
+                      <textarea
+                        className="ab-input"
+                        rows={9}
+                        value={cartMail.text}
+                        onChange={(e) => setCartMail({ ...cartMail, text: e.target.value })}
+                        aria-label="Message"
+                      />
+                      <div className="ac-compose-actions">
+                        <button
+                          type="button"
+                          className="ab-btn mono"
+                          disabled={cartMailBusy || !cartMail.subject.trim() || !cartMail.text.trim()}
+                          onClick={async () => {
+                            setCartMailBusy(true)
+                            const out = await emailCart(c.session_id, cartMail.subject, cartMail.text)
+                            setCartMailBusy(false)
+                            if (out.error) return setCartsNote(`Couldn't send: ${out.error}`)
+                            setCartMail(null)
+                            setCartsNote(`Sent to ${out.to || c.customer_email}.`)
+                            setAbandonedCarts((prev) => prev.map((x) => (x.session_id === c.session_id
+                              ? { ...x, emailed_at: new Date().toISOString(), email_count: (Number(x.email_count) || 0) + 1 }
+                              : x)))
+                          }}
+                        >
+                          {cartMailBusy ? 'Sending…' : 'Send email'}
+                        </button>
+                        <button type="button" className="ab-btn ghost mono" disabled={cartMailBusy} onClick={() => setCartMail(null)}>Cancel</button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               ))}
             </section>
