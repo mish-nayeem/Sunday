@@ -90,6 +90,7 @@ export const DEFAULT_MENU_OPTIONS = {
   custom: { shop: false, drops: false },
   shopByCollection: true,
   links: { wishlist: true, track: true, returns: true },
+  removed: [],
 };
 export function menuOptionsOf(value) {
   const v = value && typeof value === 'object' ? value : {};
@@ -97,6 +98,9 @@ export function menuOptionsOf(value) {
     custom: { ...DEFAULT_MENU_OPTIONS.custom, ...(v.custom || {}) },
     shopByCollection: v.shopByCollection !== false,
     links: { ...DEFAULT_MENU_OPTIONS.links, ...(v.links || {}) },
+    // Items the admin removed with ✕ in Admin → Side menu → More in the
+    // menu: hidden on the site, and off that list until restored.
+    removed: Array.isArray(v.removed) ? v.removed.filter((k) => typeof k === 'string') : [],
   };
 }
 
