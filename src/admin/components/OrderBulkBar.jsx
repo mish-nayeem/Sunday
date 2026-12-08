@@ -14,7 +14,7 @@ const MARKS = [
 // Orders → Select: the bar along the bottom while orders are ticked. Every
 // action works on the ticked orders only; changing a status asks first,
 // because it emails each customer.
-export default function OrderBulkBar({ count, shown, busy, note, onAll, onNone, onMark, onPrint, onCourier, onDelete, onExit }) {
+export default function OrderBulkBar({ count, shown, busy, note, onAll, onNone, onMark, onPrint, onCourier, onDelete, onExit, onStockExit }) {
   const [asking, setAsking] = useState(null) // a MARKS key, 'courier' or 'delete'
   const [courier, setCourier] = useState(COURIERS[0].key)
 
@@ -29,6 +29,7 @@ export default function OrderBulkBar({ count, shown, busy, note, onAll, onNone, 
             <p>Tap order cards to tick them, then act on all of them at once.</p>
             <p><b>Mark shipped / delivered / Cancel</b> — changes each one's status and emails the customer, the same as changing it by hand.</p>
             <p><b>Mark returned</b> — the courier brought the parcels back (customer unreachable or refused). The pieces go back into stock; no email.</p>
+            <p><b>↗ Exit</b> — Entry / Exit log: every piece on the ticked orders logged out to the courier today (Products → Entry / Exit). Stock doesn't change.</p>
             <p><b>Print slips</b> — one packing slip per order, each on its own page.</p>
             <p><b>Courier</b> — books every ticked order that isn't booked yet. Works once the courier's API keys are added (Orders → Courier setup).</p>
             <p><b>Delete</b> — asks for a code sent to the admin email first. For test orders only: removes them for good, with their return / exchange requests, and puts back what they took from stock. No email.</p>
@@ -86,6 +87,7 @@ export default function OrderBulkBar({ count, shown, busy, note, onAll, onNone, 
             </button>
           ))}
           <button type="button" className="obulk-btn" disabled={!count || busy} onClick={onPrint}>Print slips</button>
+          {onStockExit && <button type="button" className="obulk-btn" disabled={!count || busy} onClick={onStockExit}>↗ Exit</button>}
           <span className="obulk-courier">
             <select value={courier} onChange={(e) => setCourier(e.target.value)} disabled={busy}>
               {COURIERS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
