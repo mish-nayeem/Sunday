@@ -19,6 +19,11 @@ import {
   receiveBack,
   undoReceiveBack,
   clearPartial,
+  fetchManualMoves,
+  fetchCash,
+  markExit,
+  movesByItem,
+  orderExited,
   COD_FEE_RATE,
   dailySeries,
   monthlySeries,
@@ -63,6 +68,9 @@ import BusinessDetailsManager from '../components/BusinessDetailsManager.jsx'
 import BkashPaymentManager from '../components/BkashPaymentManager.jsx'
 import DamagedPieces from '../components/DamagedPieces.jsx'
 import HandedBack from '../components/HandedBack.jsx'
+import StockMoves from '../components/StockMoves.jsx'
+import EntryExitReport, { OrderEntryExit } from '../components/EntryExit.jsx'
+import CashBook from '../components/CashBook.jsx'
 import PromoManager from '../components/PromoManager.jsx'
 import LinkGenerator from '../components/LinkGenerator.jsx'
 import AudienceManager from '../components/AudienceManager.jsx'
@@ -235,6 +243,9 @@ const PRODUCTS_SUBS = [
   { key: 'margin', label: 'Cost & margin' },
   { key: 'damaged', label: 'Damaged' },
   { key: 'handed', label: 'Handed back' },
+  { key: 'moves', label: 'Stock in / out' },
+  { key: 'entryexit', label: 'Entry / Exit' },
+  { key: 'cash', label: 'Cash in / out' },
   { key: 'collections', label: 'Collections' },
 ]
 
@@ -620,6 +631,23 @@ export default function Admin() {
   // ✕ on an order line: which one is asking, and which is saving.
   const [rejectAsk, setRejectAsk] = useState(null)
   const [rejectBusy, setRejectBusy] = useState(null)
+  // Entry / Exit: the admin's own log of pieces out and back.
+  const [manualMoves, setManualMoves] = useState([])
+  const [movesError, setMovesError] = useState('')
+  const reloadMoves = useCallback(async () => {
+    const { moves, error } = await fetchManualMoves()
+    setManualMoves(moves)
+    setMovesError(error || '')
+  }, [])
+  const movesItem = useMemo(() => movesByItem(manualMoves), [manualMoves])
+  // Cash in / out: the admin's own cash book.
+  const [cashRows, setCashRows] = useState([])
+  const [cashError, setCashError] = useState('')
+  const reloadCash = useCallback(async () => {
+    const { rows, error } = await fetchCash()
+    setCashRows(rows)
+    setCashError(error || '')
+  }, [])
   // Receiving pieces that came back (`orderId:line` while it saves).
   const [backBusy, setBackBusy] = useState(null)
   async function onReceive(orderId, line, good, damaged) {
@@ -809,6 +837,8 @@ export default function Admin() {
   const reload = useCallback(async () => {
     setLoading(true)
     setLoadError('')
+    reloadMoves()
+    reloadCash()
 
     const [o, p, c, w, r, ac, rv, as, ec, ss, ba] = await Promise.all([
       fetchOrders(),
@@ -843,7 +873,7 @@ export default function Admin() {
     setBlockedAttempts(ba.attempts)
     setLoading(false)
     fetchBlockList().then(({ rows, error }) => { setBlockList(rows); setBlockListError(error || '') })
-  }, [])
+  }, [reloadMoves, reloadCash])
 
   useEffect(() => {
     if (!session) return
@@ -1272,6 +1302,8 @@ export default function Admin() {
           })}
         </section>
 
+        <OrderEntryExit order={o} moves={manualMoves} onChanged={reloadMoves} onError={setLoadError} />
+
         <section className="osec">
           <div className="osec-label mono">PAYMENT</div>
           <div className="orow"><span>Items</span><span className="mono">{taka(o.paid_subtotal ?? o.subtotal)}</span></div>
@@ -1643,6 +1675,24 @@ export default function Admin() {
     setOrderPicked(new Set())
     setOrderBulkNote(`${Number(data?.deleted || 0)} deleted.`)
     return { error: null }
+  }
+
+  // Entry / Exit: every ticked order's pieces logged out to the courier.
+  async function bulkStockExit() {
+    const list = pickedOrders.filter((o) => o.status !== 'cancelled' && !orderExited(o, movesItem))
+    let pieces = 0
+    let done = 0
+    for (const o of list) {
+      setOrderBulkBusy(`Logging exit ${done + 1} of ${list.length}…`)
+      const { n, error } = await markExit(o.id)
+      if (error) { setOrderBulkNote(`${o.id}: ${error}`); break }
+      pieces += n
+      done++
+    }
+    setOrderBulkBusy('')
+    await reloadMoves()
+    const skipped = pickedOrders.length - list.length
+    if (done === list.length) setOrderBulkNote(`Exit logged: ${pieces} piece${pieces === 1 ? '' : 's'} from ${done} order${done === 1 ? '' : 's'}${skipped ? ` · ${skipped} skipped (already out or cancelled)` : ''}.`)
   }
 
   async function bulkCourier(courier) {
@@ -2203,6 +2253,9 @@ export default function Admin() {
                       {o.partial_check && (
                         <span className="ret-tag open mono">MARK WHAT CAME BACK</span>
                       )}
+                      {orderExited(o, movesItem) && (
+                        <span className="ret-tag exited mono">EXITED</span>
+                      )}
                     </div>
 
                     <div className="ocard-meta">
@@ -2285,6 +2338,7 @@ export default function Admin() {
                 onMark={bulkMark}
                 onPrint={() => setSlips(pickedOrders)}
                 onCourier={bulkCourier}
+                onStockExit={bulkStockExit}
                 onDelete={bulkDelete}
                 onExit={stopOrderSelecting}
               />
@@ -2678,6 +2732,9 @@ export default function Admin() {
           {productsSub === 'drops' && <DropReport products={products} orders={orders} />}
           {productsSub === 'damaged' && <DamagedPieces returns={returns} orders={orders} products={products} onOpenOrder={openOrder} />}
           {productsSub === 'handed' && <HandedBack orders={orders} products={products} onOpenOrder={openOrder} />}
+          {productsSub === 'moves' && <StockMoves products={products} />}
+          {productsSub === 'entryexit' && <EntryExitReport moves={manualMoves} products={products} orders={orders} error={movesError} onOpenOrder={openOrder} onChanged={reloadMoves} onError={setLoadError} />}
+          {productsSub === 'cash' && <CashBook rows={cashRows} orders={orders} error={cashError} onChanged={reloadCash} onOpenOrder={openOrder} />}
 
           {productsSub === 'margin' && (
             <div className="margin-views mono" role="tablist">

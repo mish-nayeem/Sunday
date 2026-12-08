@@ -16,3 +16,10 @@
 .dmg-money { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 12px; white-space: nowrap; }
 .dmg-money b { color: var(--signal); font-size: 14px; }
 .dmg-order { border: none; background: none; padding: 0; font: inherit; color: var(--cobalt); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Stock in / out */
+.sm-day { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.sm-day .sm-label { font-size: 13px; letter-spacing: 0.04em; }
+.sm-date { font: inherit; font-size: 12px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line, #C9C6BA); background: transparent; color: inherit; }
+.sm-qty.out b { color: var(--pill-cancelled, #c0392b); }
+.sm-qty.in b { color: var(--pill-delivered, #2e7d4f); }

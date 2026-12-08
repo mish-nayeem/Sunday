@@ -236,6 +236,9 @@ export function toPanelOrder(o) {
       back_damaged_qty: Number(it.back_damaged_qty) || 0,
       // Exchanged in Support → Returns & exchanges: what it was before.
       exchanged_from: it.exchanged_from || null,
+      // Unique across orders (the line's id is only its place in this one):
+      // Entry / Exit counts each line by it.
+      key: `${o.order_id || o.id}:${i}`,
     })),
   }
 }
@@ -1068,5 +1071,140 @@ export async function deleteProduct(id) {
     return { error }
   }
 
+  return { error: null }
+}
+
+// Products / Inventory → Stock in / out: every stock change between two
+// times (20261117160000_stock_moves), newest first.
+export async function fetchStockMoves(fromIso, toIso) {
+  const { data, error } = await supabase
+    .from('stock_moves')
+    .select('*')
+    .gte('at', fromIso)
+    .lt('at', toIso)
+    .order('at', { ascending: false })
+    .limit(3000)
+  if (error) {
+    console.error('[Supabase] fetchStockMoves failed:', error.message)
+    if (/stock_moves/.test(error.message || '')) return { rows: [], error: 'The database is not up to date — re-run the Supabase workflow in GitHub → Actions.' }
+    return { rows: [], error: "Couldn't load the stock log. Try again." }
+  }
+  return { rows: data || [], error: null }
+}
+
+// ---- Entry / Exit: the admin's own log of pieces out and back -------------
+// (20261207120000_manual_entry_exit). Only a record: stock doesn't move.
+
+export const ENTRY_REASONS = [
+  { key: 'partial', label: 'Partly delivered' },
+  { key: 'return', label: 'Return' },
+  { key: 'exchange', label: 'Exchange' },
+  { key: 'other', label: 'Other' },
+]
+
+const movesError = (error, fallback) => {
+  console.error('[Supabase] entry/exit failed:', error.message)
+  const m = error.message || ''
+  if (/manual_moves|admin_mark_|admin_undo_move/.test(m) && /does not exist|not find|schema cache/i.test(m)) return 'The database is not up to date — re-run the Supabase workflow in GitHub → Actions.'
+  if (/Only \d|cancelled|How many|no longer/.test(m)) return m
+  return fallback
+}
+
+export async function fetchManualMoves() {
+  const { data, error } = await supabase.from('manual_moves').select('*').order('at', { ascending: false }).limit(10000)
+  if (error) return { moves: [], error: movesError(error, "Couldn't load Entry / Exit.") }
+  return { moves: data || [], error: null }
+}
+
+// day: 'YYYY-MM-DD' for an earlier day, or empty for now.
+export async function markExit(orderId, day = '') {
+  const { data, error } = await supabase.rpc('admin_mark_exit', { p_order_id: orderId, p_day: day || null })
+  if (error) return { n: 0, error: movesError(error, "Couldn't log the exit. Try again.") }
+  return { n: Number(data) || 0, error: null }
+}
+
+// A line is its order and its place in it (order_items[n].id).
+export async function markEntry(orderId, line, qty, reason, day = '') {
+  const { error } = await supabase.rpc('admin_mark_entry', { p_order_id: orderId, p_line: line, p_qty: qty, p_reason: reason, p_day: day || null })
+  if (error) return { error: movesError(error, "Couldn't log the entry. Try again.") }
+  return { error: null }
+}
+
+export async function undoMove(id) {
+  const { error } = await supabase.rpc('admin_undo_move', { p_id: id })
+  if (error) return { error: movesError(error, "Couldn't undo that. Try again.") }
+  return { error: null }
+}
+
+// Pieces of each order line logged out and back, by the line's key
+// (`order:line`, order_items[n].key): { [key]: { out, outEx, back } }.
+export const moveKey = (x) => `${x.order_id}:${x.order_line}`
+export function movesByItem(moves) {
+  const m = {}
+  for (const x of moves) {
+    if (x.order_line == null) continue
+    const k = moveKey(x)
+    const e = m[k] || (m[k] = { out: 0, outEx: 0, back: 0 })
+    const q = Number(x.qty) || 0
+    // An exchange's new piece going out is counted on its own.
+    if (x.direction === 'exit' && x.reason === 'exchange') e.outEx += q
+    else if (x.direction === 'exit') e.out += q
+    else e.back += q
+  }
+  return m
+}
+
+// Pieces of a line still to log out. An exchanged line (exchanged_from):
+// its new piece, whatever went out before it (that was the old piece).
+// The line's pieces as the database has them: fetchOrders takes pieces
+// handed back or refunded off qty (keeping the first in ordered_qty), but
+// Entry / Exit counts every piece that went out and came back.
+export const lineQty = (it) => Number(it.ordered_qty ?? it.qty) || 0
+
+export function lineLeftOut(it, byItem) {
+  const e = byItem[it.key] || {}
+  const out = it.exchanged_from ? e.outEx || 0 : e.out || 0
+  return Math.max(0, lineQty(it) - out)
+}
+
+// Has every piece of the order been logged out?
+export function orderExited(order, byItem) {
+  const items = order.order_items || []
+  return items.length > 0 && items.every((it) => lineLeftOut(it, byItem) === 0)
+}
+
+// ---- Cash in / out: the admin's own cash book (20261207210000_cash_in_out).
+// Only a record: revenue is worked out from the orders as before.
+
+const cashError = (error, fallback) => {
+  console.error('[Supabase] cash book failed:', error.message)
+  const m = error.message || ''
+  if (/cash_moves|admin_add_cash|admin_delete_cash/.test(m) && /does not exist|not find|schema cache/i.test(m)) return 'The database is not up to date — re-run the Supabase workflow in GitHub → Actions.'
+  if (/above 0|hasn't come|isn't for orders|no longer exists/.test(m)) return m
+  return fallback
+}
+
+export async function fetchCash() {
+  const { data, error } = await supabase.from('cash_moves').select('*').order('day', { ascending: false }).order('created_at', { ascending: false }).limit(5000)
+  if (error) return { rows: [], error: cashError(error, "Couldn't load Cash in / out.") }
+  return { rows: data || [], error: null }
+}
+
+// day: 'YYYY-MM-DD'. orderIds: for money in only.
+export async function addCash({ direction, amount, description, orderIds = [], day }) {
+  const { error } = await supabase.rpc('admin_add_cash', {
+    p_direction: direction,
+    p_amount: Number(amount),
+    p_description: description || '',
+    p_order_ids: orderIds,
+    p_day: day || null,
+  })
+  if (error) return { error: cashError(error, "Couldn't save that. Try again.") }
+  return { error: null }
+}
+
+export async function deleteCash(id) {
+  const { error } = await supabase.rpc('admin_delete_cash', { p_id: id })
+  if (error) return { error: cashError(error, "Couldn't remove that. Try again.") }
   return { error: null }
 }
