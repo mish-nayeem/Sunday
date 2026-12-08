@@ -5,6 +5,7 @@ import { imgUrl } from '@/lib/storage';
 import { fetchLooks, dropKey, fetchHiddenLookbooks } from '@/admin/lib/lookbook.js';
 import { useMenus, dropLink, lookbookLink } from '@/lib/menus';
 import LookView from '@/components/lookbook/LookView';
+import ProductCard from '@/components/products/ProductCard';
 import usePageMeta from '@/lib/pageMeta';
 
 // A drop's lookbook (EXPLORE in the side menu): the photos uploaded in
@@ -13,6 +14,9 @@ import usePageMeta from '@/lib/pageMeta';
 // middle, the piece in view described on the left, added to the bag on the
 // right. ?look=<id> keeps that view linkable,
 // which is how the homepage's drop photos open a look straight away.
+// Under an open look, "More from <drop>" is the drop's other products, as
+// shop cards; the lookbook itself (every look) is the page without ?look=,
+// reached from ☰ → Media or "← All looks".
 export default function Lookbook() {
   const { drop } = useParams();
   usePageMeta(`${drop} — Lookbook`, `The ${drop} lookbook from SUNDAY: the looks, and the pieces in each.`);
@@ -51,6 +55,26 @@ export default function Lookbook() {
 
   const open = useMemo(() => looks?.find((l) => String(l.id) === lookId) || null, [looks, lookId]);
 
+  // The drop's products, in the shop's own order, for "More from <drop>"
+  // under a look. Fetched once a look is open.
+  const [dropProducts, setDropProducts] = useState(null);
+  const wantProducts = Boolean(lookId);
+  useEffect(() => {
+    if (!wantProducts) return undefined;
+    let cancelled = false;
+    (async () => {
+      const base = () => supabase.from('products').select('*').not('drop_name', 'is', null);
+      let { data, error } = await base()
+        .order('shop_position', { ascending: true, nullsFirst: true })
+        .order('created_at', { ascending: false })
+        .limit(1000);
+      if (error) ({ data } = await base().order('created_at', { ascending: false }).limit(1000));
+      if (cancelled) return;
+      setDropProducts((data || []).filter((p) => dropKey(p.drop_name) === dropKey(drop)));
+    })();
+    return () => { cancelled = true; };
+  }, [drop, wantProducts]);
+
   useEffect(() => {
     if (lookId) window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [lookId]);
@@ -64,6 +88,9 @@ export default function Lookbook() {
   // The other drops' lookbooks, for hopping between drops without the menu.
   const drops = menus.explore.filter((m) => m.drop && !menus.lookHidden?.has(dropKey(m.drop)));
   const items = open ? itemsOf(open) : [];
+  // The rest of the drop: what isn't already in the look above.
+  const inLook = new Set(items.map((p) => String(p.id)));
+  const more = (dropProducts || []).filter((p) => !inLook.has(String(p.id)));
 
   if (hidden) return <Navigate to={dropLink(drop)} replace />;
 
@@ -104,10 +131,29 @@ export default function Lookbook() {
         </section>
       )}
 
+      {open ? (
+        <div className="px-4 md:px-6 pt-10 md:pt-14">
+          <div className="flex items-end justify-between gap-4 pb-6">
+            <h2 className="font-heading text-[30px] md:text-[40px] leading-none">More from {drop}</h2>
+            <Link to={dropLink(drop)} className="shrink-0 text-[11px] uppercase tracking-[0.16em] hover:underline underline-offset-4">Shop all</Link>
+          </div>
+          {dropProducts === null ? (
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-x-2 md:gap-x-3 gap-y-8">
+              {Array.from({ length: 4 }).map((_, i) => <div key={i} className="aspect-[4/5] bg-stone animate-pulse" />)}
+            </div>
+          ) : more.length === 0 ? (
+            <p className="py-10 text-[13px] text-graphite">Every piece from this drop is in the look above.</p>
+          ) : (
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-x-2 md:gap-x-3 gap-y-8" data-testid="more-from-drop">
+              {more.map((p) => <ProductCard key={p.id} product={p} />)}
+            </div>
+          )}
+        </div>
+      ) : (
       <div className="px-4 md:px-6 pt-10 md:pt-14">
         <div className="flex items-end justify-between gap-4 pb-6">
-          <h1 className="font-heading text-[30px] md:text-[40px] leading-none">{open ? `More from ${drop}` : drop}</h1>
-          {!open && <p className="text-[11px] uppercase tracking-[0.16em] text-graphite">Lookbook</p>}
+          <h1 className="font-heading text-[30px] md:text-[40px] leading-none">{drop}</h1>
+          <p className="text-[11px] uppercase tracking-[0.16em] text-graphite">Lookbook</p>
         </div>
 
         {looks === null ? (
@@ -121,7 +167,7 @@ export default function Lookbook() {
           </div>
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-3 gap-x-2 md:gap-x-3 gap-y-8">
-            {looks.filter((l) => l !== open).map((l) => {
+            {looks.map((l) => {
               const n = itemsOf(l).length;
               return (
                 <button key={l.id} type="button" onClick={() => showLook(String(l.id))} className="group text-left">
@@ -144,6 +190,7 @@ export default function Lookbook() {
           </div>
         )}
       </div>
+      )}
     </div>
   );
 }
