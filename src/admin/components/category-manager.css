@@ -152,3 +152,7 @@
 /* Rows that only show and hide (defaults, More in the menu). */
 .mm-row span.cm-name { display: flex; align-items: center; }
 .mm-link.dim { justify-content: center; font-size: 11px; color: #8a8a8a; overflow-wrap: anywhere; }
+
+/* More in the menu: what was removed with ✕, each with ↺ to bring it back. */
+.mm-removed { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 2px 0; font-size: 11px; }
+.admin .main .mm-removed .ab-tool { width: auto; height: auto; padding: 5px 10px; gap: 4px; font-size: 10.5px; letter-spacing: 0.06em; white-space: nowrap; border-radius: 999px; }
