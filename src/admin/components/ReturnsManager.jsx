@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import InfoTip from './InfoTip.jsx'
 import { imgUrl } from '../lib/images.js'
 import { COD_FEE_RATE, createReturn, processReturn } from '../lib/admin.js'
-import { EXCHANGE_FEE, EXCHANGE_REASONS, REFUND_WRONG_SIZE, emailCustomer, exchangeDiff, exchangeIsFree, isNewRequest, markExchangeRefund, markRequestsSeen, updateRequest } from '../lib/support.js'
+import { EXCHANGE_FEE, EXCHANGE_REASONS, REFUND_REASONS, REFUND_WRONG_SIZE, emailCustomer, exchangeDiff, exchangeIsFree, isNewRequest, markExchangeRefund, markRequestsSeen, setReturnReason, updateRequest } from '../lib/support.js'
 import { stockMap } from '../lib/stock.js'
 import './returns-manager.css'
 
@@ -276,6 +276,8 @@ function RequestCard({ r, fresh, order, productsById, onReload }) {
         <span className={`rm-status mono ${st.cls}`}>{st.label}</span>
       </div>
 
+      <ReasonCheck r={r} open={open} onReload={onReload} />
+
       {showOrder && <OrderSummary order={order} />}
 
       {Array.isArray(r.items) && r.items.length > 0 && (
@@ -299,11 +301,64 @@ function RequestCard({ r, fresh, order, productsById, onReload }) {
       {r.refund_to && <p className="rm-details mono">Refund the difference to bKash: <b>{r.refund_to}</b></p>}
 
       {open ? (
-        <Complete r={r} order={order} productsById={productsById} onReload={onReload} />
+        // Keyed by the reason: a corrected reason sets the fee default afresh.
+        <Complete key={r.reason} r={r} order={order} productsById={productsById} onReload={onReload} />
       ) : (
         <Resolution r={r} order={order} onReload={onReload} />
       )}
     </article>
+  )
+}
+
+// The customer's reason, checked by the admin: ✓ Valid keeps it, or pick the
+// right one. The corrected reason decides the exchange fee and the refund
+// rules; what the customer picked stays on the card.
+function ReasonCheck({ r, open, onReload }) {
+  const [changing, setChanging] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const choices = r.kind === 'refund' ? REFUND_REASONS : EXCHANGE_REASONS
+  const changed = r.customer_reason && r.customer_reason !== r.reason
+
+  async function save(reason) {
+    setBusy(true)
+    setError('')
+    const out = await setReturnReason(r.id, reason)
+    setBusy(false)
+    if (out.error) { setError(out.error); return }
+    setChanging(false)
+    onReload?.()
+  }
+
+  return (
+    <div className={`rm-reason mono ${r.reason_checked_at ? 'checked' : 'unchecked'}`}>
+      {changed ? (
+        <span>Customer said: <s>{r.customer_reason}</s> → <b>{r.reason}</b></span>
+      ) : r.reason_checked_at ? (
+        <span>✓ Reason checked</span>
+      ) : (
+        <span>Customer's reason — not checked yet</span>
+      )}
+      {open && !changing && (
+        <span className="rm-reason-btns">
+          {!r.reason_checked_at && (
+            <button type="button" className="ab-yes" disabled={busy} onClick={() => save(null)}>✓ Valid</button>
+          )}
+          <button type="button" className="ab-no" disabled={busy} onClick={() => setChanging(true)}>Change reason</button>
+        </span>
+      )}
+      {changing && (
+        <span className="rm-reason-pick">
+          {choices.map((c) => (
+            <button key={c} type="button" className={`rm-reason-opt ${c === r.reason ? 'on' : ''}`} disabled={busy} onClick={() => save(c)}>
+              {c}{!exchangeIsFree(c) && r.kind === 'exchange' ? ' · customer pays delivery' : ''}
+            </button>
+          ))}
+          <button type="button" className="ab-no" onClick={() => setChanging(false)}>Cancel</button>
+        </span>
+      )}
+      {error && <span className="rm-reason-err">{error}</span>}
+    </div>
   )
 }
 

@@ -160,6 +160,21 @@ export async function markRequestsSeen(ids) {
   return { error }
 }
 
+// Admin → Support: the customer's reason checked. reason null keeps theirs
+// (marked checked); another reason replaces it, theirs kept as
+// customer_reason (20261208180000_verify_return_reason).
+export async function setReturnReason(id, reason = null) {
+  const { error } = await supabase.rpc('admin_set_return_reason', { p_id: id, p_reason: reason })
+  if (error) {
+    console.error('[Supabase] setReturnReason failed:', error.message)
+    const m = error.message || ''
+    if (/admin_set_return_reason/.test(m)) return { error: 'The database is not up to date — re-run the Supabase workflow in GitHub → Actions.' }
+    if (/never refunded|already/.test(m)) return { error: m }
+    return { error: "Couldn't save the reason. Try again." }
+  }
+  return { error: null }
+}
+
 export async function updateRequest(id, status, adminNote) {
   const done = status === 'resolved' || status === 'rejected'
   const { error } = await supabase
