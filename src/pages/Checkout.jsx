@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import DistrictPicker from '@/components/checkout/DistrictPicker';
 import { metaTrack, metaCookies, metaContents } from '@/lib/metaPixel';
 import { useBotCheck, BOT_CHECK_MESSAGE } from '@/lib/botCheck';
 import { Link, useNavigate } from 'react-router-dom';
@@ -362,22 +363,18 @@ export default function Checkout() {
   return (
     <div className="min-h-screen">
       <div className="max-w-[1440px] mx-auto px-5 md:px-10 py-10 md:py-16">
-        {/* Top: back to the shop, and sign in for a returning customer. */}
-        <div className="flex items-center justify-between gap-4 mb-8 text-[12px] uppercase tracking-[0.14em]">
+        {/* Top: back to the shop (signing in is offered under Contact). */}
+        <div className="flex items-center justify-between gap-4 mb-6 text-[11px] md:text-[12px] uppercase tracking-[0.14em]">
           <Link to="/shop" className="inline-flex items-center gap-2 text-graphite hover:text-ink transition-colors">
             <ArrowLeft size={14} /> Continue shopping
           </Link>
-          {isAuthenticated ? (
-            <span className="normal-case tracking-normal text-[13px] text-graphite truncate">Signed in{user?.email ? ` as ${user.email}` : ''}</span>
-          ) : (
-            <Link to="/login?next=/checkout" className="h-10 px-5 inline-flex items-center border border-ink hover:bg-ink hover:text-white transition-colors">
-              Sign in
-            </Link>
+          {isAuthenticated && (
+            <span className="normal-case tracking-normal text-[12px] text-graphite truncate">Signed in{user?.email ? ` as ${user.email}` : ''}</span>
           )}
         </div>
 
-        <div className="text-center mb-10">
-          <h1 className="font-heading text-[32px] md:text-[40px] leading-none">Checkout</h1>
+        <div className="text-center mb-8">
+          <h1 className="font-heading text-[22px] md:text-[28px] leading-none">Checkout</h1>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-10 lg:gap-16">
@@ -387,7 +384,7 @@ export default function Checkout() {
               {/* 1. Contact */}
               <fieldset className="space-y-3">
                 <legend className="w-full flex items-baseline justify-between mb-3">
-                  <span className="font-heading text-[20px]">Contact</span>
+                  <span className="font-heading text-[15px]">Contact</span>
                   {!isAuthenticated && (
                     <Link to="/login?next=/checkout" className="text-[13px] underline underline-offset-4">Have an account? Sign in</Link>
                   )}
@@ -416,7 +413,7 @@ export default function Checkout() {
 
               {/* 2. Delivery */}
               <fieldset className="space-y-3">
-                <legend className="font-heading text-[20px] mb-3">Delivery</legend>
+                <legend className="font-heading text-[15px] mb-3">Delivery</legend>
                 <div>
                   <label htmlFor="co-name" className="text-[12px] block mb-1">Full name *</label>
                   <input id="co-name" type="text" required autoComplete="name" value={form.full_name}
@@ -424,16 +421,15 @@ export default function Checkout() {
                 </div>
                 <div>
                   <label htmlFor="co-district" className="text-[12px] block mb-1">District *</label>
-                  <select id="co-district" required value={form.district}
-                    onChange={(e) => setForm({ ...form, district: e.target.value })} className="w-full h-10 border border-rule px-3 text-[13px] bg-white outline-none focus:border-ink transition-colors placeholder:text-graphite/60">
-                    <option value="">Select your district</option>
-                    <optgroup label="Inside Dhaka · cash on delivery">
-                      <option value="Dhaka">Dhaka</option>
-                    </optgroup>
-                    <optgroup label={`Outside Dhaka · Tk ${DELIVERY.outsideDhaka} delivery, Tk ${DELIVERY.outsideAdvance} advance by bKash`}>
-                      {OUTSIDE_DHAKA.map((d) => <option key={d} value={d}>{d}</option>)}
-                    </optgroup>
-                  </select>
+                  <DistrictPicker
+                    id="co-district"
+                    value={form.district}
+                    onChange={(d) => setForm({ ...form, district: d })}
+                    groups={[
+                      { label: 'Inside Dhaka · cash on delivery', items: ['Dhaka'] },
+                      { label: `Outside Dhaka · Tk ${DELIVERY.outsideDhaka} delivery, Tk ${DELIVERY.outsideAdvance} advance by bKash`, items: OUTSIDE_DHAKA },
+                    ]}
+                  />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_160px] gap-4">
                   <div>
@@ -469,7 +465,7 @@ export default function Checkout() {
 
               {/* 3. Payment: follows the district. */}
               <fieldset>
-                <legend className="font-heading text-[20px] mb-3">Payment</legend>
+                <legend className="font-heading text-[15px] mb-3">Payment</legend>
                 {!form.district ? (
                   <p className="border border-rule px-3 py-3 text-[12px] text-graphite bg-white">Choose your district above to see how you’ll pay.</p>
                 ) : (
@@ -612,7 +608,7 @@ export default function Checkout() {
                             id={`size-${item.productId}-${item.size}`}
                             value={item.size}
                             onChange={(e) => changeCartItemSize(item.productId, item.size, e.target.value)}
-                            className="h-8 w-[96px] shrink-0 border border-rule bg-white pl-2 pr-6 outline-none focus:border-ink"
+                            className="select-plain h-8 w-[96px] shrink-0 border border-rule bg-white pl-2 pr-6 outline-none focus:border-ink"
                           >
                             {sizes.map((sz) => {
                               const ok = !product || isSizeAvailable(product, sz) || sz === item.size;

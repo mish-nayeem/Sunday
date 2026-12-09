@@ -25,7 +25,8 @@ export default function SiteLayout() {
       <main key={pathname} className="flex-1 page-in">
         <Outlet />
       </main>
-      <Footer />
+      {/* Checkout is the one page without the footer: nothing to wander off to. */}
+      {!/^\/checkout(\/|$)/.test(pathname) && <Footer />}
       <WhatsAppButton />
       <CartDrawer />
     </div>

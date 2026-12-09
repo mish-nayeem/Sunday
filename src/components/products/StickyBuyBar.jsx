@@ -13,8 +13,8 @@ import { joinWishlist, hasJoined, savedEmail } from '@/admin/lib/wishlist.js';
 // - Colour: the same design in its other colours (Admin: colour group). The
 //   arrow opens them, small, over the left half; tapping one opens that
 //   colour's page. Plain colour names (no group) are picked in place.
-// - Size: opens over the right half, each with what's left ("Only 2 left",
-//   or "Notify me" for a sold-out size, which asks for an email).
+// - Size: opens upward, a sold-out size marked "Notify me" (which asks for
+//   an email); how many are left isn't shown.
 // Without a size picked, ADD TO BAG asks for one instead of adding.
 // Sold out in every size: ADD TO WISHLIST instead, which opens an email line
 // with SUBMIT on its right — the email lands in Admin → Customers → Wishlist
@@ -31,8 +31,6 @@ export default function StickyBuyBar({ product, buy, inline = false, away = fals
   const box = useRef(null);
   const onSale = !!product.compare_at;
   const sizes = product.sizes || [];
-  const stock = product.size_stock || product.stock || {};
-  const counted = Object.keys(stock).length > 0;
   const groupColours = buy.swatches.length > 1 ? buy.swatches : [];
   const nameColours = !groupColours.length && (product.colors || []).length > 1 ? product.colors : [];
   const hasColours = groupColours.length > 0 || nameColours.length > 0;
@@ -67,12 +65,8 @@ export default function StickyBuyBar({ product, buy, inline = false, away = fals
   // Asked for a size: show the sizes.
   useEffect(() => { if (buy.sizeError) setOpen('size'); }, [buy.sizeError]);
 
-  const note = (s) => {
-    if (!isSizeAvailable(product, s)) return 'Notify me';
-    if (!counted) return '';
-    const left = Number(stock[s]) || 0;
-    return left > 0 && left <= 3 ? `Only ${left} left` : '';
-  };
+  // A sold-out size offers Notify me; how many are left isn't shown.
+  const note = (s) => (isSizeAvailable(product, s) ? '' : 'Notify me');
 
   const pick = (s) => {
     buy.pickSize(s);

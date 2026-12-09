@@ -97,3 +97,21 @@ test('while a product loads, the footer stays below the screen', async ({ page }
   release()
   await expect(page.locator('[data-pdp-loading]')).toHaveCount(0)
 })
+
+test('the size list doesn\'t say how many are left; a sold-out size says Notify me', async ({ page }) => {
+  const low = { ...P, size_stock: { M: 2, L: 1, XL: 0 } }
+  await page.route(SB, async (route) => {
+    const req = route.request(); const url = new URL(req.url())
+    if (url.pathname.startsWith('/storage/')) return route.fulfill({ contentType: 'image/svg+xml', body: svg })
+    const one = (req.headers().accept || '').includes('vnd.pgrst.object')
+    if (url.pathname === '/rest/v1/products') return route.fulfill({ contentType: 'application/json', body: JSON.stringify(one ? low : [low]) })
+    if (url.pathname.startsWith('/rest/v1/rpc/')) return route.fulfill({ contentType: 'application/json', body: 'null' })
+    return route.fulfill({ contentType: 'application/json', body: one ? 'null' : '[]' })
+  })
+  await page.goto(`/product/${ID}`)
+  const bar = page.locator('[data-buy-bar="inline"]')
+  await bar.locator('button[aria-expanded]').last().click()
+  await expect(bar.getByRole('button', { name: /^M$/ })).toBeVisible()
+  await expect(bar).not.toContainText('left')
+  await expect(bar.getByRole('button', { name: /^XL$/ })).toContainText('Notify me')
+})
