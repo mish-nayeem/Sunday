@@ -362,22 +362,18 @@ export default function Checkout() {
   return (
     <div className="min-h-screen">
       <div className="max-w-[1440px] mx-auto px-5 md:px-10 py-10 md:py-16">
-        {/* Top: back to the shop, and sign in for a returning customer. */}
-        <div className="flex items-center justify-between gap-4 mb-8 text-[12px] uppercase tracking-[0.14em]">
+        {/* Top: back to the shop (signing in is offered under Contact). */}
+        <div className="flex items-center justify-between gap-4 mb-6 text-[11px] md:text-[12px] uppercase tracking-[0.14em]">
           <Link to="/shop" className="inline-flex items-center gap-2 text-graphite hover:text-ink transition-colors">
             <ArrowLeft size={14} /> Continue shopping
           </Link>
-          {isAuthenticated ? (
-            <span className="normal-case tracking-normal text-[13px] text-graphite truncate">Signed in{user?.email ? ` as ${user.email}` : ''}</span>
-          ) : (
-            <Link to="/login?next=/checkout" className="h-10 px-5 inline-flex items-center border border-ink hover:bg-ink hover:text-white transition-colors">
-              Sign in
-            </Link>
+          {isAuthenticated && (
+            <span className="normal-case tracking-normal text-[12px] text-graphite truncate">Signed in{user?.email ? ` as ${user.email}` : ''}</span>
           )}
         </div>
 
-        <div className="text-center mb-10">
-          <h1 className="font-heading text-[32px] md:text-[40px] leading-none">Checkout</h1>
+        <div className="text-center mb-8">
+          <h1 className="font-heading text-[22px] md:text-[28px] leading-none">Checkout</h1>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-10 lg:gap-16">

@@ -123,3 +123,21 @@ test('outside Dhaka: no QR saved, or one that won\'t load — the number alone',
   await expect(page.getByText('bKash number · Send money')).toBeVisible()
   await expect(page.getByAltText(/bKash QR for/)).toHaveCount(0)
 })
+
+test('checkout: no footer, no Sign in box at the top, a smaller heading', async ({ page }) => {
+  // Something in the bag, so the checkout form shows.
+  await page.addInitScript(() => localStorage.setItem('sunday_cart', JSON.stringify([{ productId: 'p1', name: 'Test Shirt', size: 'M', quantity: 1, price: 1500, image: '', sku: '' }])))
+  await page.route(SB, (route) => {
+    const one = (route.request().headers().accept || '').includes('vnd.pgrst.object')
+    return route.fulfill({ contentType: 'application/json', body: one ? 'null' : '[]' })
+  })
+  await page.goto('/checkout')
+  await expect(page.getByRole('heading', { level: 1, name: 'Checkout' })).toHaveCSS('font-size', '22px')
+  await expect(page.locator('footer')).toHaveCount(0)
+  // Signing in is offered under Contact only.
+  await expect(page.getByRole('link', { name: /sign in/i })).toHaveCount(1)
+  await expect(page.getByRole('link', { name: 'Have an account? Sign in' })).toBeVisible()
+  // Other pages keep the footer.
+  await page.goto('/about')
+  await expect(page.locator('footer')).toHaveCount(1)
+})
