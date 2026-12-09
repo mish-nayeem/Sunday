@@ -26,11 +26,12 @@ async function mock(page, social, saves = []) {
   return saves
 }
 
-test('none saved: Facebook and Instagram icons, no words; above the small print', async ({ page }) => {
+test('none saved: Facebook and Instagram link, no words; above the small print', async ({ page }) => {
   await mock(page, null)
   await page.goto('/about')
   const footer = page.locator('footer')
   const icons = footer.getByRole('list', { name: 'SUNDAY on social media' }).getByRole('link')
+  // Facebook and Instagram link; TikTok and Threads show without a link.
   await expect(icons).toHaveCount(2)
   await expect(footer.getByRole('link', { name: 'Facebook' })).toHaveCSS('color', 'rgb(64, 138, 224)')
   await expect(footer.getByRole('link', { name: 'Instagram' })).toHaveCSS('color', 'rgb(255, 114, 84)')
@@ -43,13 +44,14 @@ test('none saved: Facebook and Instagram icons, no words; above the small print'
   }
 })
 
-test('saved links: each set one shows, an empty one doesn\'t', async ({ page }) => {
+test('saved links: each set one is a link, an empty one is just the icon', async ({ page }) => {
   await mock(page, { facebook: 'https://facebook.com/sunday', instagram: '', tiktok: 'https://www.tiktok.com/@sunday', threads: 'https://www.threads.net/@sunday' })
   await page.goto('/about')
   const footer = page.locator('footer')
   await expect(footer.getByRole('link', { name: 'TikTok' })).toHaveAttribute('href', 'https://www.tiktok.com/@sunday')
   await expect(footer.getByRole('link', { name: 'Threads' })).toHaveCSS('color', 'rgb(17, 17, 17)')
   await expect(footer.getByRole('link', { name: 'Instagram' })).toHaveCount(0)
+  await expect(footer.getByRole('img', { name: 'Instagram' })).toBeVisible()
 })
 
 test('admin: the links are set under Business details', async ({ page }) => {
@@ -68,4 +70,14 @@ test('admin: the links are set under Business details', async ({ page }) => {
   await expect.poll(() => saves.length).toBe(1)
   expect(saves[0].tiktok).toBe('https://www.tiktok.com/@sunday')
   expect(saves[0].facebook).toBe('https://www.facebook.com/share/19U1FfCwMY/')
+})
+
+test('all four icons always show, without a ring; one without a link isn\'t clickable', async ({ page }) => {
+  await mock(page, { facebook: 'https://facebook.com/sunday', instagram: 'https://instagram.com/sunday', tiktok: '', threads: '' })
+  await page.goto('/about')
+  const list = page.locator('footer').getByRole('list', { name: 'SUNDAY on social media' })
+  await expect(list.locator('[data-social]')).toHaveCount(4)
+  await expect(list.getByRole('link')).toHaveCount(2)
+  await expect(list.locator('[data-social="tiktok"]')).toHaveAttribute('role', 'img')
+  await expect(list.getByRole('link', { name: 'Facebook' })).toHaveCSS('border-top-width', '0px')
 })

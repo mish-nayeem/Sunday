@@ -3,7 +3,8 @@ import { supabase } from '@/lib/supabaseClient';
 
 // The social icons above the footer's small print, their links set in
 // Admin → Website → Business details → SOCIAL LINKS (site_settings
-// 'social_links'). An icon shows once its link is filled in.
+// 'social_links'). All four icons show; each is a link once its address is
+// filled in.
 
 export const SOCIAL_KEY = 'social_links';
 

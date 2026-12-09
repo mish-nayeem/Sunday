@@ -74,3 +74,28 @@ test('on a computer: small name in Neue Montreal, ADD TO BAG, no Buy now', async
   await page.getByRole('button', { name: 'Product details' }).click()
   await expect(page.getByText('Cotton pin stripe.')).toBeVisible()
 })
+
+test('the photo viewer zooms once, by a set amount', async ({ page }) => {
+  await page.route(SB, async (route) => {
+    const req = route.request(); const url = new URL(req.url())
+    if (url.pathname.startsWith('/storage/')) return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000"><rect width="800" height="1000" fill="#c9a27a"/></svg>' })
+    const one = (req.headers().accept || '').includes('vnd.pgrst.object')
+    if (url.pathname === '/rest/v1/products') return route.fulfill({ contentType: 'application/json', body: JSON.stringify(one ? P : [P]) })
+    if (url.pathname.startsWith('/rest/v1/rpc/')) return route.fulfill({ contentType: 'application/json', body: 'null' })
+    return route.fulfill({ contentType: 'application/json', body: one ? 'null' : '[]' })
+  })
+  await page.route(/\/cdn-cgi\/image\//, (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000"><rect width="800" height="1000" fill="#c9a27a"/></svg>' }))
+  await page.goto(`/product/${ID}`)
+  await page.getByRole('button', { name: 'View photo 1 full screen' }).click()
+  const viewer = page.getByRole('dialog', { name: /photos/ })
+  const photo = viewer.locator('img').first()
+  await expect(photo).toBeVisible()
+  // The size it fits the screen at (4:5 photo in the box).
+  const box = await photo.evaluate((el) => { const r = el.parentElement.getBoundingClientRect(); return { w: r.width, h: r.height } })
+  const fitted = Math.min(box.w, box.h * 0.8)
+  await photo.click()
+  await expect.poll(async () => (await photo.boundingBox()).width).toBeGreaterThan(fitted)
+  const zoomedW = (await photo.boundingBox()).width
+  expect(zoomedW).toBeLessThanOrEqual(fitted * 1.75 + 2)
+  expect(zoomedW).toBeGreaterThanOrEqual(fitted * 1.75 - 2)
+})

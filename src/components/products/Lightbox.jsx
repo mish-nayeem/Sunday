@@ -2,15 +2,20 @@ import React, { useEffect, useRef, useState } from 'react';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { imgUrl } from '@/lib/storage';
 
-const ZOOM = 2.5;
+// One set amount of zoom: the photo at 1.75 times the size it fits the
+// screen at — no more, and no pinching further in.
+export const ZOOM = 1.75;
 
-// A product's photos full screen. Tap or click a photo to zoom in; with a
-// mouse the zoomed photo follows the pointer, on a phone drag it around (or
-// pinch). Arrows, swipes and the keyboard (← → Esc) move between photos.
+// A product's photos full screen. Tap or click a photo to zoom in, once, by
+// the set amount; with a mouse the zoomed photo follows the pointer, on a
+// phone drag it around. Arrows, swipes and the keyboard (← → Esc) move
+// between photos.
 export default function Lightbox({ images, start = 0, alt = '', onClose }) {
   const [at, setAt] = useState(start);
   const [zoomed, setZoomed] = useState(false);
+  const [zoomWidth, setZoomWidth] = useState(0);
   const box = useRef(null);
+  const img = useRef(null);
   const touch = useRef(null);
   const count = images.length;
 
@@ -41,6 +46,11 @@ export default function Lightbox({ images, start = 0, alt = '', onClose }) {
     const r = el.getBoundingClientRect();
     const fx = (e.clientX - r.left) / r.width;
     const fy = (e.clientY - r.top) / r.height;
+    // The width the photo fits the screen at, times the set zoom.
+    const pic = img.current;
+    const ratio = pic?.naturalWidth && pic?.naturalHeight ? pic.naturalWidth / pic.naturalHeight : 0.8;
+    const fitted = Math.min(r.width, r.height * ratio);
+    setZoomWidth(Math.round(fitted * ZOOM));
     setZoomed(true);
     requestAnimationFrame(() => {
       el.scrollLeft = fx * (el.scrollWidth - el.clientWidth);
@@ -79,16 +89,18 @@ export default function Lightbox({ images, start = 0, alt = '', onClose }) {
         onPointerMove={onMove}
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
-        style={{ touchAction: zoomed ? 'pan-x pan-y pinch-zoom' : 'pinch-zoom' }}
+        // No pinch-zoom: a tap zooms by the set amount, and drag moves it.
+        style={{ touchAction: zoomed ? 'pan-x pan-y' : 'pan-y' }}
       >
         <img
+          ref={img}
           key={images[at]}
           src={imgUrl(images[at], 2400)}
           alt={`${alt}, photo ${at + 1}`}
           draggable={false}
           className="select-none mx-auto block page-in"
           style={zoomed
-            ? { width: `${ZOOM * 100}%`, maxWidth: 'none', height: 'auto' }
+            ? { width: `${zoomWidth}px`, maxWidth: 'none', height: 'auto' }
             : { width: '100%', height: '100%', objectFit: 'contain' }}
         />
       </div>

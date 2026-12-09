@@ -1,9 +1,10 @@
 import React from 'react';
 import { SOCIALS, useSocialLinks } from '@/lib/socialLinks';
 
-// Small outlined icons in SUNDAY's colours: Facebook in the logo's blue,
-// Instagram in its coral, TikTok and Threads in black. Each a ring with
-// its mark inside, linking to the address set in the admin.
+// Small icons in SUNDAY's colours, no ring round them: Facebook in the
+// logo's blue, Instagram in its coral, TikTok and Threads in black. All four
+// always show; each links to its address once one is set in the admin
+// (until then it's just the icon, not a link).
 const COLOUR = { facebook: '#408AE0', instagram: '#FF7254', tiktok: '#111111', threads: '#111111' };
 
 function Mark({ name }) {
@@ -33,24 +34,29 @@ function Mark({ name }) {
 
 export default function SocialIcons({ className = '' }) {
   const links = useSocialLinks();
-  const shown = SOCIALS.filter((s) => links[s.key]);
-  if (!shown.length) return null;
+  const icon = (s) => <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><Mark name={s.key} /></svg>;
   return (
-    <ul className={`flex items-center gap-2.5 ${className}`} aria-label="SUNDAY on social media">
-      {shown.map((s) => (
+    <ul className={`flex items-center gap-3.5 ${className}`} aria-label="SUNDAY on social media">
+      {SOCIALS.map((s) => (
         <li key={s.key}>
-          <a
-            href={links[s.key]}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={s.label}
-            title={s.label}
-            data-social={s.key}
-            style={{ color: COLOUR[s.key], borderColor: COLOUR[s.key] }}
-            className="w-8 h-8 lg:w-7 lg:h-7 rounded-full border flex items-center justify-center transition-transform hover:scale-110"
-          >
-            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><Mark name={s.key} /></svg>
-          </a>
+          {links[s.key] ? (
+            <a
+              href={links[s.key]}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={s.label}
+              title={s.label}
+              data-social={s.key}
+              style={{ color: COLOUR[s.key] }}
+              className="flex items-center justify-center transition-transform hover:scale-110"
+            >
+              {icon(s)}
+            </a>
+          ) : (
+            <span role="img" aria-label={s.label} data-social={s.key} style={{ color: COLOUR[s.key] }} className="flex items-center justify-center">
+              {icon(s)}
+            </span>
+          )}
         </li>
       ))}
     </ul>

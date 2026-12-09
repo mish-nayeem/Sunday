@@ -244,7 +244,9 @@ export default function ProductDetail() {
               className="flex md:block overflow-x-auto md:overflow-visible snap-x snap-mandatory hide-scrollbar"
             >
               {(images.length ? images : [null]).map((img, i) => (
-                <div key={i} className="shrink-0 w-full snap-center aspect-[4/5] bg-stone md:mb-1">
+                // A thin white border round each photo on a phone.
+                <div key={i} className="shrink-0 w-full snap-center p-2 md:p-0 md:mb-1">
+                  <div className="aspect-[4/5] bg-stone">
                   {img && (
                     <button type="button" onClick={() => setViewer(i)} className="block w-full h-full overflow-hidden cursor-zoom-in" aria-label={`View photo ${i + 1} full screen`}>
                       <img
@@ -258,11 +260,12 @@ export default function ProductDetail() {
                       />
                     </button>
                   )}
+                  </div>
                 </div>
               ))}
             </div>
             {images.length > 1 && (
-              <p className="md:hidden absolute bottom-3 right-3 bg-white text-[11px] px-1.5 py-0.5">
+              <p className="md:hidden absolute bottom-5 right-5 bg-white text-[11px] px-1.5 py-0.5">
                 {slide + 1} / {images.length}
               </p>
             )}
