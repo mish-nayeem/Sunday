@@ -12,7 +12,7 @@ const P = {
 }
 const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000"><rect width="800" height="1000" fill="#c9a27a"/><rect x="230" y="120" width="340" height="760" rx="40" fill="#e9b7c2"/></svg>'
 
-test('Select size and ADD TO BAG on one line, half each; photos in a white border', async ({ page }) => {
+test('in the page: Select size and ADD TO BAG on one line, half each; photos in a white border', async ({ page }) => {
   await page.route(SB, async (route) => {
     const req = route.request(); const url = new URL(req.url())
     if (url.pathname.startsWith('/storage/')) return route.fulfill({ contentType: 'image/svg+xml', body: svg })
@@ -24,7 +24,7 @@ test('Select size and ADD TO BAG on one line, half each; photos in a white borde
   await page.route(/\/cdn-cgi\/image\//, (route) => route.fulfill({ contentType: 'image/svg+xml', body: svg }))
   await page.goto(`/product/${ID}`)
 
-  const bar = page.locator('div.fixed.bottom-0').filter({ has: page.getByRole('button', { name: 'Add to bag' }) })
+  const bar = page.locator('[data-buy-bar="inline"]')
   const size = bar.locator('button[aria-expanded]').last()
   await expect(size).toHaveText(/Select size/)
   const add = bar.getByRole('button', { name: 'Add to bag' })
@@ -32,7 +32,8 @@ test('Select size and ADD TO BAG on one line, half each; photos in a white borde
   const [s, a] = await Promise.all([size.boundingBox(), add.boundingBox()])
   expect(Math.abs(s.y - a.y)).toBeLessThan(2)
   expect(Math.abs(s.width - a.width)).toBeLessThan(2)
-  await expect(bar.getByText(P.name)).toHaveCSS('font-size', '12px')
+  // Under the name and price, which the page itself shows.
+  await expect(page.getByRole('heading', { level: 1, name: P.name })).toBeVisible()
 
   // A size from the list, then into the bag.
   await add.click()
@@ -45,4 +46,32 @@ test('Select size and ADD TO BAG on one line, half each; photos in a white borde
   const box = await photo.boundingBox()
   expect(box.x).toBeGreaterThanOrEqual(7)
   if (process.env.BAR_SHOT) await page.screenshot({ path: process.env.BAR_SHOT })
+})
+
+test('the floating bar shows until the page\'s own one is reached, then slides away', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 600 })
+  await page.route(SB, async (route) => {
+    const req = route.request(); const url = new URL(req.url())
+    if (url.pathname.startsWith('/storage/')) return route.fulfill({ contentType: 'image/svg+xml', body: svg })
+    const one = (req.headers().accept || '').includes('vnd.pgrst.object')
+    if (url.pathname === '/rest/v1/products') return route.fulfill({ contentType: 'application/json', body: JSON.stringify(one ? P : [P]) })
+    if (url.pathname.startsWith('/rest/v1/rpc/')) return route.fulfill({ contentType: 'application/json', body: 'null' })
+    return route.fulfill({ contentType: 'application/json', body: one ? 'null' : '[]' })
+  })
+  await page.route(/\/cdn-cgi\/image\//, (route) => route.fulfill({ contentType: 'image/svg+xml', body: svg }))
+  await page.goto(`/product/${ID}`)
+  const float = page.locator('[data-buy-bar="float"]')
+  // The page's own is below the screen: the floating one is up.
+  await expect(float).not.toHaveAttribute('aria-hidden', 'true')
+  await expect(float.getByText(P.name)).toHaveCSS('font-size', '12px')
+  // Scrolled to the page's own: the floating one goes.
+  await page.locator('[data-buy-bar="inline"]').scrollIntoViewIfNeeded()
+  await expect(float).toHaveAttribute('aria-hidden', 'true')
+  // Further down still: it stays away.
+  await page.mouse.wheel(0, 2000)
+  await page.waitForTimeout(300)
+  await expect(float).toHaveAttribute('aria-hidden', 'true')
+  // Back to the top: it returns.
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await expect(float).not.toHaveAttribute('aria-hidden', 'true')
 })

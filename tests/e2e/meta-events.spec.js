@@ -45,7 +45,7 @@ test('ViewContent and AddToCart reach the server with the Pixel\'s event id', as
 
   await page.goto(`/product/${ID}`)
   await expect(page.getByRole('heading', { name: 'Test Shirt' }).first()).toBeVisible()
-  const bar = page.locator('div.fixed.bottom-0').filter({ hasText: 'Add to bag' })
+  const bar = page.locator('[data-buy-bar="inline"]')
   await bar.getByRole('button', { name: 'Add to bag' }).click()
   await bar.getByRole('button', { name: /^M$/ }).click()
   await bar.getByRole('button', { name: 'Add to bag' }).click()

@@ -224,7 +224,7 @@ export function ProductHeader({ product, as: Heading = 'h1', kicker, priceClass 
       </div>
       {/* On a computer the colour is named on the buying side, as "Colour:". */}
       {product.variant && <p className="text-[12px] text-graphite mt-0.5 lg:hidden">{product.variant}</p>}
-      <p className={`mt-0.5 text-[15px] lg:text-[13px] ${priceClass}`}>
+      <p className={`mt-0.5 text-[13px] ${priceClass}`}>
         {onSale && <span className="text-graphite line-through mr-2">{formatPrice(product.compare_at)}</span>}
         <span className={onSale ? 'text-coral' : ''}>{formatPrice(product.price)}</span>
       </p>
