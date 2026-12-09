@@ -57,13 +57,13 @@ export default function Footer() {
   return (
     <footer className="mt-auto px-4 md:px-6 pb-5">
       <div className="border-t border-rule pt-6 md:pt-8 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-7 lg:gap-12">
-        {/* Sign-up: a big, very light "Enter your email" on a dark line,
+        {/* Sign-up: a big, very light "Enter your email" on a light grey line,
             SUBMIT at its end, and the small print under it in light grey. */}
         <div className="w-full lg:max-w-[420px] lg:shrink-0">
           <label htmlFor="footer-email" className="block text-[11px] lg:text-[10px] uppercase tracking-[0.16em] text-graphite mb-2">
             {about.heading}
           </label>
-          <form onSubmit={handleSubscribe} className="flex items-end border-b-2 border-ink">
+          <form onSubmit={handleSubscribe} className="flex items-end border-b border-rule">
             <input
               id="footer-email"
               type="email"

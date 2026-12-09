@@ -91,3 +91,11 @@ test('the chat button is in the logo\'s colours: coral tint inside, sky-blue rin
   await expect(chat).toHaveCSS('border-top-color', 'rgb(64, 138, 224)')
   if (process.env.CHAT_SHOT) await chat.screenshot({ path: process.env.CHAT_SHOT })
 })
+
+test('the newsletter line is the same light grey as the other lines', async ({ page }) => {
+  await mock(page, null)
+  await page.goto('/about')
+  const form = page.locator('footer form')
+  await expect(form).toHaveCSS('border-bottom-color', 'rgb(228, 226, 223)')
+  await expect(form).toHaveCSS('border-bottom-width', '1px')
+})
