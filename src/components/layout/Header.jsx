@@ -191,7 +191,9 @@ export default function Header() {
           onClick={() => setMenuOpen(false)}
         />
         <aside
-          className={`absolute left-0 top-0 h-full w-full max-w-[450px] bg-[#F6F1E7] text-ink flex flex-col overflow-hidden transition-transform duration-300 ease-out ${menuOpen ? 'translate-x-0' : '-translate-x-full'}`}
+          // Two thirds of a phone's width (the page shows beside it, tap it
+          // to close); never wider than 450px.
+          className={`absolute left-0 top-0 h-full w-2/3 min-w-[240px] max-w-[450px] bg-[#F6F1E7] text-ink flex flex-col overflow-hidden transition-transform duration-300 ease-out ${menuOpen ? 'translate-x-0' : '-translate-x-full'}`}
         >
           <div className="relative grid grid-cols-[1fr_1fr_auto] h-16 shrink-0" role="tablist">
             {[['shop', 'Shop'], ['explore', 'Media']].map(([key, label]) => (
