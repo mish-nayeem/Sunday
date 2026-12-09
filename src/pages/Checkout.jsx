@@ -383,7 +383,7 @@ export default function Checkout() {
               {/* 1. Contact */}
               <fieldset className="space-y-3">
                 <legend className="w-full flex items-baseline justify-between mb-3">
-                  <span className="font-heading text-[20px]">Contact</span>
+                  <span className="font-heading text-[15px]">Contact</span>
                   {!isAuthenticated && (
                     <Link to="/login?next=/checkout" className="text-[13px] underline underline-offset-4">Have an account? Sign in</Link>
                   )}
@@ -412,7 +412,7 @@ export default function Checkout() {
 
               {/* 2. Delivery */}
               <fieldset className="space-y-3">
-                <legend className="font-heading text-[20px] mb-3">Delivery</legend>
+                <legend className="font-heading text-[15px] mb-3">Delivery</legend>
                 <div>
                   <label htmlFor="co-name" className="text-[12px] block mb-1">Full name *</label>
                   <input id="co-name" type="text" required autoComplete="name" value={form.full_name}
@@ -465,7 +465,7 @@ export default function Checkout() {
 
               {/* 3. Payment: follows the district. */}
               <fieldset>
-                <legend className="font-heading text-[20px] mb-3">Payment</legend>
+                <legend className="font-heading text-[15px] mb-3">Payment</legend>
                 {!form.district ? (
                   <p className="border border-rule px-3 py-3 text-[12px] text-graphite bg-white">Choose your district above to see how you’ll pay.</p>
                 ) : (

@@ -133,6 +133,8 @@ test('checkout: no footer, no Sign in box at the top, a smaller heading', async 
   })
   await page.goto('/checkout')
   await expect(page.getByRole('heading', { level: 1, name: 'Checkout' })).toHaveCSS('font-size', '22px')
+  // The section titles smaller still.
+  for (const t of ['Contact', 'Delivery', 'Payment']) await expect(page.getByText(t, { exact: true })).toHaveCSS('font-size', '15px')
   await expect(page.locator('footer')).toHaveCount(0)
   // Signing in is offered under Contact only.
   await expect(page.getByRole('link', { name: /sign in/i })).toHaveCount(1)
