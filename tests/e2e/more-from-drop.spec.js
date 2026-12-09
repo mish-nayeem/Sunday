@@ -70,3 +70,17 @@ test('the lookbook itself: every look, a tap opens it to shop', async ({ page })
   await expect(page).toHaveURL(/look=1/)
   await expect(page.getByRole('heading', { name: 'More from EID 2026' })).toBeVisible()
 })
+
+test.describe('on a computer', () => {
+  test.use({ viewport: { width: 1366, height: 689 }, isMobile: false, hasTouch: false })
+  test('a look\'s photos are sized from the screen, so the next one shows under each', async ({ page }) => {
+    await mock(page)
+    await page.goto('/lookbook/EID%202026?look=1')
+    const photo = page.locator('[data-index="-1"] img')
+    await expect(photo).toBeVisible()
+    const box = await photo.boundingBox()
+    // (689 − 9rem) × 0.6 ≈ 327px wide, about three quarters of the space.
+    expect(box.width).toBeLessThan(340)
+    expect(box.height).toBeLessThan(689 - 144)
+  })
+})
