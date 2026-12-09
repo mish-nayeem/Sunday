@@ -150,7 +150,7 @@ test('checkout: no footer, no Sign in box at the top, a smaller heading', async 
   await expect(page.locator('footer')).toHaveCount(1)
 })
 
-test('checkout: District opens a small white list under the box, with a search', async ({ page }) => {
+test('checkout: District opens a small off-white list under the box, with a search', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('sunday_cart', JSON.stringify([{ productId: 'p1', name: 'Test Shirt', size: 'M', quantity: 1, price: 1500, image: '', sku: '' }])))
   await page.route(SB, (route) => {
     const one = (route.request().headers().accept || '').includes('vnd.pgrst.object')
@@ -166,7 +166,14 @@ test('checkout: District opens a small white list under the box, with a search',
   expect(l.y).toBeGreaterThan(b.y + b.height - 1)
   expect(l.height).toBeLessThan(300)
   await expect(list.getByRole('option', { name: 'Dhaka', exact: true })).toHaveCSS('font-size', '12px')
-  await expect(list.locator('xpath=..')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+  // A light off-white panel; the box keeps one border, no focus ring.
+  await expect(list.locator('xpath=..')).toHaveCSS('background-color', 'rgb(247, 244, 238)')
+  // No outline to be seen round the box or the search line.
+  const noOutline = (el) => { const c = getComputedStyle(el); return c.outlineStyle === 'none' || c.outlineWidth === '0px' || c.outlineColor === 'rgba(0, 0, 0, 0)' }
+  await box.focus()
+  expect(await box.evaluate(noOutline)).toBe(true)
+  await page.getByLabel('Search district').focus()
+  expect(await page.getByLabel('Search district').evaluate(noOutline)).toBe(true)
   // Search narrows it down.
   await page.getByLabel('Search district').fill('syl')
   await expect(list.getByRole('option')).toHaveCount(1)
