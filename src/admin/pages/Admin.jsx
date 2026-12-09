@@ -65,6 +65,7 @@ import CollectionManager from '../components/CollectionManager.jsx'
 import DropReport from '../components/DropReport.jsx'
 import AboutManager from '../components/AboutManager.jsx'
 import BusinessDetailsManager from '../components/BusinessDetailsManager.jsx'
+import SocialLinksManager from '../components/SocialLinksManager.jsx'
 import BkashPaymentManager from '../components/BkashPaymentManager.jsx'
 import DamagedPieces from '../components/DamagedPieces.jsx'
 import HandedBack from '../components/HandedBack.jsx'
@@ -3096,7 +3097,7 @@ export default function Admin() {
         )}
         {tab === 'about' && <AboutManager />}
         {!loading && tab === 'banners' && <PromoManager products={products} />}
-        {tab === 'business' && <BusinessDetailsManager />}
+        {tab === 'business' && <><BusinessDetailsManager /><SocialLinksManager /></>}
         {tab === 'payment' && <BkashPaymentManager />}
         {!loading && tab === 'settings' && <SettingsManager />}
         {!loading && tab === 'support' && (
