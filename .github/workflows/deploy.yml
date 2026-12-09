@@ -62,7 +62,22 @@ jobs:
           if [ "$event" = "workflow_run" ]; then
             sha="${{ github.event.workflow_run.head_sha }}"
             if [ "${{ github.event.workflow_run.conclusion }}" = "success" ] && [ "${{ github.event.workflow_run.event }}" = "push" ]; then go=true; else go=false; fi
-            echo "After the Supabase workflow ($sha): go=$go"
+            # The Supabase run can finish after newer commits are on main
+            # (two merges close together, or a re-run of an older run). It
+            # mustn't put that older commit live over them: deploy main as
+            # it is now, unless a newer commit changes the database — its own
+            # Supabase run updates it first and starts the deploy after.
+            head=$(git rev-parse origin/main)
+            if [ "$go" = "true" ] && [ "$sha" != "$head" ]; then
+              if git diff --name-only "$sha" "$head" | grep -q '^supabase/migrations/'; then
+                go=false
+                echo "A newer commit on main changes the database — its own Supabase run deploys it."
+              else
+                echo "Main has moved on since $sha — deploying main as it is now ($head)."
+                sha="$head"
+              fi
+            fi
+            echo "After the Supabase workflow ($sha): go=$go""
           elif [ "$event" = "push" ]; then
             sha="${{ github.sha }}"
             before="${{ github.event.before }}"
