@@ -207,3 +207,8 @@ html, body {
   background-size: 12px, 220px 220px;
   background-blend-mode: normal, multiply;
 }
+
+/* Text boxes on the paper show focus with their own darker line, not the
+   site-wide outline drawn 2px outside them (it read as a second border). */
+.paper-site input:focus-visible,
+.paper-site textarea:focus-visible { outline: none; }

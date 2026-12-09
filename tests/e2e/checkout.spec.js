@@ -191,3 +191,18 @@ test('the Bag heading is as small as Checkout\'s', async ({ page }) => {
   await page.goto('/cart')
   await expect(page.getByRole('heading', { level: 1, name: 'Bag' })).toHaveCSS('font-size', '22px')
 })
+
+test('the login page is on the paper, and its email box has one border when typed in', async ({ page }) => {
+  await page.route(SB, (route) => {
+    const one = (route.request().headers().accept || '').includes('vnd.pgrst.object')
+    return route.fulfill({ contentType: 'application/json', body: one ? 'null' : '[]' })
+  })
+  await page.goto('/login')
+  const root = page.locator('.paper-site')
+  await expect(root).toHaveCount(1)
+  await expect(root).toHaveCSS('background-color', 'rgb(247, 243, 236)')
+  const email = page.locator('#email')
+  await email.focus()
+  expect(await email.evaluate((el) => { const c = getComputedStyle(el); return c.outlineStyle === 'none' || c.outlineWidth === '0px' || c.outlineColor === 'rgba(0, 0, 0, 0)' })).toBe(true)
+  await expect(email).toHaveCSS('border-top-color', 'rgb(0, 0, 0)')
+})
