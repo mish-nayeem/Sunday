@@ -17,6 +17,11 @@ test('on a phone the menu is two thirds of the screen; a tap beside it closes it
   const width = page.viewportSize().width
   const box = await panel.boundingBox()
   expect(Math.round(box.width)).toBe(Math.round(width * 2 / 3))
+  // As tall as its links: no empty space under the last one.
+  const last = panel.locator('nav > ul').last()
+  const lastBox = await last.boundingBox()
+  expect(box.y + box.height - (lastBox.y + lastBox.height)).toBeLessThan(40)
+  expect(box.height).toBeLessThan(page.viewportSize().height)
   if (process.env.MENU_SHOT) await page.screenshot({ path: process.env.MENU_SHOT })
   // The page beside it closes it.
   await page.mouse.click(width - 20, 300)

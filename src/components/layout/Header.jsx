@@ -192,8 +192,10 @@ export default function Header() {
         />
         <aside
           // Two thirds of a phone's width (the page shows beside it, tap it
-          // to close); never wider than 450px.
-          className={`absolute left-0 top-0 h-full w-2/3 min-w-[240px] max-w-[450px] bg-[#F6F1E7] text-ink flex flex-col overflow-hidden transition-transform duration-300 ease-out ${menuOpen ? 'translate-x-0' : '-translate-x-full'}`}
+          // to close); never wider than 450px. As tall as its links, no
+          // empty space under them: a longer list makes it taller, up to the
+          // screen's height, and then it scrolls.
+          className={`absolute left-0 top-0 max-h-full w-2/3 min-w-[240px] max-w-[450px] bg-[#F6F1E7] text-ink flex flex-col overflow-hidden transition-transform duration-300 ease-out ${menuOpen ? 'translate-x-0' : '-translate-x-full'}`}
         >
           <div className="relative grid grid-cols-[1fr_1fr_auto] h-16 shrink-0" role="tablist">
             {[['shop', 'Shop'], ['explore', 'Media']].map(([key, label]) => (
@@ -215,7 +217,7 @@ export default function Header() {
             </button>
           </div>
 
-          <nav className="relative flex-1 overflow-y-auto px-5 py-7" aria-label={menuTab === 'shop' ? 'Shop' : 'Media'}>
+          <nav className="relative min-h-0 overflow-y-auto px-5 py-7" aria-label={menuTab === 'shop' ? 'Shop' : 'Media'}>
             <ul
               className="space-y-[18px] text-[11px] uppercase tracking-[0.12em]"
               // EXPLORE's links sit under the EXPLORE tab, the way SHOP's sit under SHOP.
@@ -263,7 +265,7 @@ export default function Header() {
               )}
             </ul>
 
-            <ul className="mt-12 pt-6 border-t border-black/10 space-y-3 text-[12px] text-graphite">
+            <ul className="mt-8 pt-5 border-t border-black/10 space-y-3 text-[12px] text-graphite">
               {links.wishlist !== false && <li><Link to="/wishlist" className="hover:text-ink">Wishlist</Link></li>}
               {links.track !== false && <li><Link to="/order-tracking" className="hover:text-ink">Track an order</Link></li>}
               {links.returns !== false && <li><Link to="/support/portal" className="hover:text-ink">Returns and exchanges</Link></li>}

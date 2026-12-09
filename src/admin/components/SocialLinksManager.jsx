@@ -4,7 +4,8 @@ import { fetchSetting, saveSetting } from '../lib/siteSettings.js'
 import { SOCIALS, SOCIAL_KEY, socialLinksOf } from '@/lib/socialLinks'
 
 // Admin → Website → Business details → SOCIAL LINKS: the addresses behind
-// the icons above the footer's small print. An empty one hides its icon.
+// the icons above the footer's small print. An empty one leaves its icon
+// showing but not a link.
 export default function SocialLinksManager() {
   const [draft, setDraft] = useState(null)
   const [saved, setSaved] = useState(null)
@@ -39,7 +40,7 @@ export default function SocialLinksManager() {
     <AdminBox
       wide
       title="SOCIAL LINKS"
-      tip={<p>The small icons above the footer's small print, on every page: Facebook in SUNDAY blue, Instagram in coral, TikTok and Threads in black. Paste each page's full address; leave one empty and its icon doesn't show.</p>}
+      tip={<p>The small icons above the footer's small print, on every page: Facebook in SUNDAY blue, Instagram in coral, TikTok and Threads in black. Paste each page's full address. All four icons always show; one without an address is just the icon, and becomes a link once you add it.</p>}
     >
       {SOCIALS.map((s) => (
         <label key={s.key} style={{ display: 'block' }}>
