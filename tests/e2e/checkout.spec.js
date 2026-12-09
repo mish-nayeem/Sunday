@@ -5,6 +5,12 @@
 import { test, expect } from '@playwright/test'
 
 const SB = /https:\/\/[a-z0-9]+\.supabase\.co\//
+
+// The District box opens our own list; a tap on a district picks it.
+async function pickDistrict(page, name) {
+  await page.locator('#co-district').click()
+  await page.getByRole('listbox', { name: 'District' }).getByRole('option', { name, exact: true }).click()
+}
 const ID = '11111111-1111-1111-1111-111111111111'
 const PRODUCT = {
   id: ID, sku: 'SND-T1', name: 'Test Shirt', variant: '', price: 1500, original_price: null, drop_name: null,
@@ -58,14 +64,14 @@ test('a shopper can buy a shirt in Dhaka', async ({ page }) => {
   await page.fill('#co-email', 'shopper@example.com')
   await page.fill('#co-mobile', '01711111111')
   await page.fill('#co-name', 'Test Shopper')
-  await page.selectOption('#co-district', 'Dhaka')
+  await pickDistrict(page, 'Dhaka')
   await page.fill('#co-area', 'Dhanmondi')
   await page.fill('#co-address', 'House 1, Road 2')
   // Outside Dhaka: Tk 150 delivery (1,500 + 150).
-  await page.selectOption('#co-district', 'Sylhet')
+  await pickDistrict(page, 'Sylhet')
   await expect(page.getByText('Tk 1,650').first()).toBeVisible()
   // Dhaka: Tk 80 delivery, cash on delivery.
-  await page.selectOption('#co-district', 'Dhaka')
+  await pickDistrict(page, 'Dhaka')
   await expect(page.getByText('Tk 1,580').first()).toBeVisible()
   await page.locator('input[type="checkbox"]').last().check()
   await page.getByRole('button', { name: /place order/i }).click()
@@ -104,7 +110,7 @@ async function toOutsideDhakaPayment(page) {
   await bar.getByRole('button', { name: 'Add to bag' }).click()
   await expect(page.getByText('Item added to cart')).toBeVisible()
   await page.goto('/checkout')
-  await page.selectOption('#co-district', 'Sylhet')
+  await pickDistrict(page, 'Sylhet')
   await expect(page.locator('#co-trx')).toBeVisible()
 }
 
@@ -144,14 +150,27 @@ test('checkout: no footer, no Sign in box at the top, a smaller heading', async 
   await expect(page.locator('footer')).toHaveCount(1)
 })
 
-test('checkout: the district box is a plain rectangle, not the phone\'s own rounded one', async ({ page }) => {
+test('checkout: District opens a small white list under the box, with a search', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('sunday_cart', JSON.stringify([{ productId: 'p1', name: 'Test Shirt', size: 'M', quantity: 1, price: 1500, image: '', sku: '' }])))
   await page.route(SB, (route) => {
     const one = (route.request().headers().accept || '').includes('vnd.pgrst.object')
     return route.fulfill({ contentType: 'application/json', body: one ? 'null' : '[]' })
   })
   await page.goto('/checkout')
-  const district = page.locator('#co-district')
-  await expect(district).toHaveCSS('appearance', 'none')
-  await expect(district).toHaveCSS('border-top-left-radius', '0px')
+  const box = page.locator('#co-district')
+  await expect(box).toHaveText('Select your district')
+  await box.click()
+  const list = page.getByRole('listbox', { name: 'District' })
+  await expect(list).toBeVisible()
+  const [b, l] = await Promise.all([box.boundingBox(), list.boundingBox()])
+  expect(l.y).toBeGreaterThan(b.y + b.height - 1)
+  expect(l.height).toBeLessThan(300)
+  await expect(list.getByRole('option', { name: 'Dhaka', exact: true })).toHaveCSS('font-size', '12px')
+  await expect(list.locator('xpath=..')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+  // Search narrows it down.
+  await page.getByLabel('Search district').fill('syl')
+  await expect(list.getByRole('option')).toHaveCount(1)
+  await list.getByRole('option', { name: 'Sylhet' }).click()
+  await expect(list).toBeHidden()
+  await expect(box).toHaveText('Sylhet')
 })

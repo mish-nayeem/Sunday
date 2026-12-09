@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import DistrictPicker from '@/components/checkout/DistrictPicker';
 import { metaTrack, metaCookies, metaContents } from '@/lib/metaPixel';
 import { useBotCheck, BOT_CHECK_MESSAGE } from '@/lib/botCheck';
 import { Link, useNavigate } from 'react-router-dom';
@@ -420,16 +421,15 @@ export default function Checkout() {
                 </div>
                 <div>
                   <label htmlFor="co-district" className="text-[12px] block mb-1">District *</label>
-                  <select id="co-district" required value={form.district}
-                    onChange={(e) => setForm({ ...form, district: e.target.value })} className="select-plain w-full h-10 border border-rule px-3 text-[13px] bg-white outline-none focus:border-ink transition-colors placeholder:text-graphite/60">
-                    <option value="">Select your district</option>
-                    <optgroup label="Inside Dhaka · cash on delivery">
-                      <option value="Dhaka">Dhaka</option>
-                    </optgroup>
-                    <optgroup label={`Outside Dhaka · Tk ${DELIVERY.outsideDhaka} delivery, Tk ${DELIVERY.outsideAdvance} advance by bKash`}>
-                      {OUTSIDE_DHAKA.map((d) => <option key={d} value={d}>{d}</option>)}
-                    </optgroup>
-                  </select>
+                  <DistrictPicker
+                    id="co-district"
+                    value={form.district}
+                    onChange={(d) => setForm({ ...form, district: d })}
+                    groups={[
+                      { label: 'Inside Dhaka · cash on delivery', items: ['Dhaka'] },
+                      { label: `Outside Dhaka · Tk ${DELIVERY.outsideDhaka} delivery, Tk ${DELIVERY.outsideAdvance} advance by bKash`, items: OUTSIDE_DHAKA },
+                    ]}
+                  />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_160px] gap-4">
                   <div>
