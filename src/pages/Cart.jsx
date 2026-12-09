@@ -19,7 +19,7 @@ export default function Cart() {
   if (cart.length === 0) {
     return (
       <div className="py-32 px-4 text-center">
-        <h1 className="font-heading text-[32px] mb-3">Your bag is empty</h1>
+        <h1 className="font-heading text-[22px] md:text-[28px] mb-3">Your bag is empty</h1>
         <Link to="/shop" className="inline-flex items-center h-12 px-8 bg-ink text-white text-[13px]">Shop all</Link>
       </div>
     );
@@ -28,7 +28,7 @@ export default function Cart() {
   return (
     <div className="px-4 md:px-6 pt-8 md:pt-12 pb-20 md:grid md:grid-cols-[minmax(0,1fr)_360px] md:gap-12">
       <div>
-        <h1 className="font-heading text-[32px] md:text-[44px] leading-none mb-8">Bag</h1>
+        <h1 className="font-heading text-[22px] md:text-[28px] leading-none mb-6">Bag</h1>
         <ul className="border-t border-rule divide-y divide-rule">
           {cart.map((item) => {
             const key = `${item.productId}-${item.size}`;

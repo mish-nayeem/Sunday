@@ -174,3 +174,13 @@ test('checkout: District opens a small white list under the box, with a search',
   await expect(list).toBeHidden()
   await expect(box).toHaveText('Sylhet')
 })
+
+test('the Bag heading is as small as Checkout\'s', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('sunday_cart', JSON.stringify([{ productId: 'p1', name: 'Test Shirt', size: 'M', quantity: 1, price: 1500, image: '', sku: '' }])))
+  await page.route(SB, (route) => {
+    const one = (route.request().headers().accept || '').includes('vnd.pgrst.object')
+    return route.fulfill({ contentType: 'application/json', body: one ? 'null' : '[]' })
+  })
+  await page.goto('/cart')
+  await expect(page.getByRole('heading', { level: 1, name: 'Bag' })).toHaveCSS('font-size', '22px')
+})
