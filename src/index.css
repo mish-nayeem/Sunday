@@ -173,3 +173,8 @@ html, body {
   background-size: 12px;
   padding-right: 2rem;
 }
+
+/* Checkout's District list: no outline drawn 2px outside the box (it read
+   as a second border); the box's own line darkens to show focus. */
+.district-picker :focus-visible,
+.district-picker :focus { outline: none; }
