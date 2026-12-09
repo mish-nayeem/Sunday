@@ -45,8 +45,30 @@ jobs:
         env:
           VITE_SUPABASE_URL: https://example.supabase.co
           VITE_SUPABASE_ANON_KEY: test
+      # The browser is kept between runs; installing it (and the system
+      # libraries it needs) sometimes hangs on GitHub's side, so each try is
+      # cut off after 3 minutes and tried again, up to 3 times, instead of
+      # the whole job sitting there until its 15-minute timeout.
+      - name: Keep the test browser between runs
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - name: Install the test browser
-        run: npx playwright install --with-deps chromium
+        timeout-minutes: 10
+        run: |
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then
+            cmd="npx playwright install-deps chromium"
+          else
+            cmd="npx playwright install --with-deps chromium"
+          fi
+          for try in 1 2 3; do
+            if timeout 180 $cmd; then exit 0; fi
+            echo "::warning::Installing the test browser failed or hung (try $try of 3), trying again"
+            sleep 5
+          done
+          exit 1
       - name: Browser tests
         run: npm run test:e2e
         env:
