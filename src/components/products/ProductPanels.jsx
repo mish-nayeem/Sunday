@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Share2 } from 'lucide-react';
+import { foldsOf } from '@/lib/infoSections';
 import { supabase } from '@/lib/supabaseClient';
 import { imgUrl } from '@/lib/storage';
 import { addToCart, openCartDrawer, isInWishlist, toggleWishlist } from '@/lib/cartStore';
@@ -237,23 +238,48 @@ export function ProductHeader({ product, as: Heading = 'h1', kicker, priceClass 
   );
 }
 
-// Product details, sizing and delivery, each folded.
-export function ProductDisclosures({ product }) {
-  return (
-    <div className="mt-5 lg:mt-6 border-t border-rule lg:border-t-0">
-      <Disclosure title="Product details">
-        {[product.description, product.details, product.care_instructions, product.sku && `Style no. ${product.sku}`]
-          .filter(Boolean).join('\n\n')}
-      </Disclosure>
-      <Disclosure title="Sizing">
+// The product's folds (Admin → the product form → PRODUCT PAGE FOLDS), or
+// the usual three: Product details, Sizing, Delivery and returns. `look` is
+// the other pieces of a lookbook photo, for a Shop the look fold.
+export function ProductDisclosures({ product, look = [] }) {
+  const body = (f) => {
+    if (f.kind === 'details') {
+      return [product.description, product.details, product.care_instructions, product.sku && `Style no. ${product.sku}`]
+        .filter(Boolean).join('\n\n');
+    }
+    if (f.kind === 'sizing') {
+      return (
         <div className="text-ink whitespace-normal">
           <SizeTable chart={product.size_chart} />
           <Link to="/support/size-guide" className="inline-block mt-3 underline underline-offset-4">Full size guide</Link>
         </div>
-      </Disclosure>
-      <Disclosure title="Delivery and returns">
-        {`Inside Dhaka: ${formatPrice(DELIVERY.insideDhaka)} delivery, cash on delivery.\nOutside Dhaka: ${formatPrice(DELIVERY.outsideDhaka)} delivery; ${formatPrice(DELIVERY.outsideAdvance)} paid in advance by bKash, the rest on delivery.\nOr pay the whole order by bKash at checkout.\n\nExchanges within 3 days of delivery, see the return and exchange page.`}
-      </Disclosure>
+      );
+    }
+    if (f.kind === 'delivery') {
+      return `Inside Dhaka: ${formatPrice(DELIVERY.insideDhaka)} delivery, cash on delivery.\nOutside Dhaka: ${formatPrice(DELIVERY.outsideDhaka)} delivery; ${formatPrice(DELIVERY.outsideAdvance)} paid in advance by bKash, the rest on delivery.\nOr pay the whole order by bKash at checkout.\n\nExchanges within 3 days of delivery, see the return and exchange page.`;
+    }
+    if (f.kind === 'look') {
+      return look.length > 0 ? (
+        <div className="grid grid-cols-2 gap-3 whitespace-normal">
+          {look.map((p) => (
+            <Link key={p.id} to={`/product/${p.id}`} className="group text-ink">
+              <div className="aspect-[4/5] bg-stone overflow-hidden">
+                {p.images?.[0] && <img src={imgUrl(p.images[0], 400)} alt="" loading="lazy" className="w-full h-full object-cover" />}
+              </div>
+              <p className="pt-2 leading-snug group-hover:underline underline-offset-2">{p.name}</p>
+              <p className="text-graphite">{formatPrice(p.price)}</p>
+            </Link>
+          ))}
+        </div>
+      ) : null;
+    }
+    return f.body;
+  };
+  return (
+    <div className="mt-5 lg:mt-6 border-t border-rule lg:border-t-0">
+      {foldsOf(product).map((f, i) => (
+        <Disclosure key={`${f.kind}-${i}`} title={f.title}>{body(f)}</Disclosure>
+      ))}
     </div>
   );
 }
