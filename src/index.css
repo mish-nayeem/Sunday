@@ -179,27 +179,31 @@ html, body {
 .district-picker :focus-visible,
 .district-picker :focus { outline: none; }
 
-/* The shop on paper: a warm off-white with a very fine, faint grain, on
-   every storefront page (SiteLayout's .paper-site; the admin keeps its own
-   look). The grain is drawn here, not a photo, so it's tiny, smooth, has no
-   seams and costs nothing to load. White surfaces (the header, the bars,
+/* The shop on paper: a warm off-white sheet with a fine raised grain, lit
+   from the top left like real cartridge paper, on every storefront page
+   (SiteLayout's .paper-site; the admin keeps its own look). The grain is
+   drawn here (an SVG relief tile multiplied onto the paper colour), not a
+   photo: no seams and nothing to load. White surfaces (the header, the bars,
    lists, boxes) take the same paper so the page reads as one sheet. */
 .paper-site {
-  --paper-tone: #F6F3EE;
-  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.35' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.3 0 0 0 0 0.24 0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --paper-tone: #F7F3EC;
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='p' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.55' numOctaves='4' stitchTiles='stitch' result='n'/%3E%3CfeDiffuseLighting in='n' lighting-color='%23fff' surfaceScale='1.4' result='l'%3E%3CfeDistantLight azimuth='45' elevation='58'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.34' intercept='0.69'/%3E%3CfeFuncG type='linear' slope='0.34' intercept='0.69'/%3E%3CfeFuncB type='linear' slope='0.34' intercept='0.69'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23p%29'/%3E%3C/svg%3E");
   background-color: var(--paper-tone);
   background-image: var(--paper-grain);
-  background-size: 160px 160px;
+  background-size: 220px 220px;
+  background-blend-mode: multiply;
 }
 .paper-site .bg-white,
 .paper-site .select-plain {
   background-color: var(--paper-tone);
   background-image: var(--paper-grain);
-  background-size: 160px 160px;
+  background-size: 220px 220px;
+  background-blend-mode: multiply;
 }
 .paper-site .select-plain {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 16 16' fill='none' stroke='%23111' stroke-width='1.6'%3E%3Cpath d='M3 6l5 5 5-5'/%3E%3C/svg%3E"), var(--paper-grain);
   background-repeat: no-repeat, repeat;
   background-position: right 0.75rem center, 0 0;
-  background-size: 12px, 160px 160px;
+  background-size: 12px, 220px 220px;
+  background-blend-mode: normal, multiply;
 }
