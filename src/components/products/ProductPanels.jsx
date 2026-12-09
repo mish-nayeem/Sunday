@@ -65,6 +65,62 @@ function SaleCountdown({ endsAt }) {
   return left ? <span className="text-graphite"> · ends in {left}</span> : null;
 }
 
+// Size on a computer: one box, "Select Size" and a chevron, opening the
+// sizes in a list under it. A sold-out size says so; picking it opens the
+// Notify me form, as the phone's size bar does.
+function SizeDropdown({ product, size, waitSize, sizeError, onPick }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const away = (e) => { if (box.current && !box.current.contains(e.target)) setOpen(false); };
+    const esc = (e) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', away);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  const shown = size ? `Size ${size}` : waitSize ? `Size ${waitSize} — sold out` : sizeError ? 'Choose a size' : 'Select Size';
+  return (
+    <div ref={box} className="relative">
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={size ? `Size ${size}. Change size` : 'Select size'}
+        onClick={() => setOpen((v) => !v)}
+        className={`w-full h-11 flex items-stretch border bg-white text-left text-[12px] ${sizeError ? 'border-coral text-coral' : 'border-rule'}`}
+      >
+        <span className="flex-1 flex items-center px-3.5">{shown}</span>
+        <span className={`w-11 flex items-center justify-center border-l ${sizeError ? 'border-coral' : 'border-rule'}`}>
+          <svg aria-hidden="true" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.6" className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`}>
+            <path d="M3 6l5 5 5-5" />
+          </svg>
+        </span>
+      </button>
+      {open && (
+        <ul role="listbox" aria-label="Size" className="absolute left-0 right-0 top-full z-20 bg-white border border-t-0 border-rule">
+          {product.sizes.map((s) => {
+            const ok = isSizeAvailable(product, s);
+            const on = s === size || s === waitSize;
+            return (
+              <li key={s} role="option" aria-selected={on}>
+                <button
+                  type="button"
+                  onClick={() => { onPick(s); setOpen(false); }}
+                  className={`w-full h-10 px-3.5 flex items-center justify-between border-t border-rule text-left text-[12px] hover:bg-stone ${on ? 'bg-stone' : ''} ${ok ? '' : 'text-graphite'}`}
+                >
+                  <span className={ok ? '' : 'line-through decoration-1'}>{s}</span>
+                  {!ok && <span className="text-[11px]">Sold out · notify me</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function Disclosure({ title, children }) {
   const [open, setOpen] = useState(false);
   if (!children) return null;
@@ -320,7 +376,7 @@ export function useBuyPanel(product, { photoSelector = '[data-pdp-photo]', onAdd
 
   const sizePicker = product.sizes?.length > 0 && (
     <div className="mt-6 lg:mt-0">
-      <div className="flex items-center justify-between mb-2.5">
+      <div className="flex items-center justify-between mb-2.5 lg:hidden">
         <p className={`text-[13px] lg:text-[12px] ${sizeError ? 'text-coral' : ''}`}>
           {sizeError ? 'Choose a size to continue' : <>Size{size && <span className="text-graphite">: {size}</span>}</>}
         </p>
@@ -331,10 +387,19 @@ export function useBuyPanel(product, { photoSelector = '[data-pdp-photo]', onAdd
       {/* One slim segmented bar; a dark pill slides to the size picked. A
           sold-out size is struck through with a dot: tapping it opens the
           Notify me form below (Admin → Customers → Wishlist). */}
+      {/* On a computer: the Select Size box instead. */}
+      <div className="hidden lg:block">
+        <SizeDropdown product={product} size={size} waitSize={waitSize} sizeError={sizeError} onPick={pickSize} />
+        <div className="flex justify-end mt-2">
+          <button type="button" onClick={() => setChartOpen(true)} className="text-[11px] text-graphite underline underline-offset-4 hover:text-ink">
+            Size guide
+          </button>
+        </div>
+      </div>
       <div
         role="radiogroup"
         aria-label="Size"
-        className={`relative grid p-1 rounded-full border transition-colors ${sizeError ? 'border-coral' : 'border-rule'}`}
+        className={`lg:hidden relative grid p-1 rounded-full border transition-colors ${sizeError ? 'border-coral' : 'border-rule'}`}
         style={{ gridTemplateColumns: `repeat(${product.sizes.length}, minmax(0, 1fr))` }}
       >
         {pickedAt >= 0 && (
