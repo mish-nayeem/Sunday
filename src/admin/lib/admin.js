@@ -5,6 +5,7 @@ import { lowSizes, LOW_STOCK_AT } from './stock.js'
 // Only SUNDAY's own address opens the panel; the database's
 // public.is_admin() makes the same check, so RLS agrees.
 import { isAdminEmail } from '@/lib/adminEmail'
+import { cleanFolds } from '@/lib/infoSections'
 
 // ---------- Admin allowlist ----------
 
@@ -1017,6 +1018,9 @@ function toRow(p, isNewRecord) {
     image_focus: Object.fromEntries(Object.entries(p.imageFocus || {}).filter(([url]) => (p.images || []).includes(url))),
     publish_at: fromLocalInput(p.publishAt),
   }
+  // The product page folds, when the form had them (a caller without them
+  // leaves the saved ones alone).
+  if (Array.isArray(p.infoSections)) row.info_sections = cleanFolds(p.infoSections)
   // Untracked products keep whatever count and status they already had.
   if (quantity != null) {
     row.quantity = quantity

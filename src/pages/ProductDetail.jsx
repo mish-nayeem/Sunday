@@ -9,6 +9,7 @@ import { addRecentlyViewed, getRecentlyViewed } from '@/lib/cartStore';
 import { sectionFor, isSoldOut, formatPrice } from '@/lib/catalog';
 import ProductCard from '@/components/products/ProductCard';
 import { ProductHeader, ProductDisclosures, useBuyPanel } from '@/components/products/ProductPanels';
+import { foldsOf } from '@/lib/infoSections';
 import Lightbox from '@/components/products/Lightbox';
 import StickyBuyBar from '@/components/products/StickyBuyBar';
 import AddedSheet from '@/components/products/AddedSheet';
@@ -151,10 +152,12 @@ export default function ProductDetail() {
   const soldOut = isSoldOut(product);
   // On a phone the price is in the buying bar, not under the photos.
   const header = <ProductHeader product={product} priceClass="max-md:hidden" />;
-  const disclosures = <ProductDisclosures product={product} />;
+  const disclosures = <ProductDisclosures product={product} look={look} />;
 
-  // Pieces worn with this one in a lookbook photo (Admin → Lookbook).
-  const shopTheLook = look.length > 0 && (
+  // Pieces worn with this one in a lookbook photo (Admin → Lookbook): under
+  // the folds, unless the product has a Shop the look fold of its own.
+  const lookFold = foldsOf(product).some((f) => f.kind === 'look');
+  const shopTheLook = look.length > 0 && !lookFold && (
     <div className="mt-8">
       <p className="text-[13px] mb-3">Shop the look</p>
       <div className="grid grid-cols-2 gap-3">

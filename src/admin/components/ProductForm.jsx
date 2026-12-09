@@ -4,6 +4,7 @@ import FocusDrag from './FocusDrag.jsx'
 import { parseFocus, formatFocus, MAX_ZOOM } from '../lib/focus.js'
 import { toLocalInput, launchLabel } from '../lib/schedule.js'
 import { supabase } from '../lib/supabaseClient.js'
+import { DEFAULT_FOLDS, FOLD_KINDS, cleanFolds, foldsOf } from '../../lib/infoSections.js'
 import { imgUrl, uploadImage } from '../lib/images.js'
 import { saveProduct, deleteProduct } from '../lib/admin.js'
 import { CATEGORY_LABELS } from '@/lib/catalog'
@@ -38,6 +39,7 @@ const BLANK = {
   details: '',
   sizeChart: null,
   colourGroup: '',
+  infoSections: DEFAULT_FOLDS.map((f) => ({ ...f })),
 }
 
 // Rows come from the DB in snake_case; the form works in the storefront's shape.
@@ -63,6 +65,7 @@ function fromRow(row) {
     details: row.details ?? '',
     sizeChart: row.size_chart ?? null,
     colourGroup: row.colour_group ?? '',
+    infoSections: foldsOf(row).map((f) => ({ ...f })),
     imageFocus: row.image_focus ?? {},
     publishAt: toLocalInput(row.publish_at),
   }
@@ -537,6 +540,7 @@ export default function ProductForm({ existing, copyFrom = null, allProducts = [
           description: p.description ?? '',
           details: p.details ?? '',
           size_chart: p.sizeChart ?? null,
+          info_sections: cleanFolds(p.infoSections),
           sizes: p.sizes,
           sizes_out: (r.sizes_out || []).filter((z) => p.sizes.includes(z)),
         }
@@ -1011,6 +1015,69 @@ export default function ProductForm({ existing, copyFrom = null, allProducts = [
           >
             + Add box
           </button>
+        </Box>
+
+        {/* ---- The folds on the product page ---- */}
+        <Box
+          title="PRODUCT PAGE FOLDS"
+          tip={<>The folds under the name and price on the product page, top to bottom. Rename any of them; ↑ ↓ move one, ✕ takes it off this product. <b>+ Your own fold</b> adds one with a title and text you write (e.g. Fabric &amp; care, Fit). Product details, Sizing, Delivery and returns and Shop the look fill themselves in. Left as the usual three, the product follows them.</>}
+        >
+          <div className="pf-folds">
+            {(p.infoSections || []).map((f, i, list) => {
+              const preset = FOLD_KINDS.find((k) => k.kind === f.kind)
+              const setFold = (patch) => set('infoSections', list.map((x, j) => (j === i ? { ...x, ...patch } : x)))
+              const move = (d) => {
+                const next = [...list]
+                ;[next[i], next[i + d]] = [next[i + d], next[i]]
+                set('infoSections', next)
+              }
+              return (
+                <div className="pf-fold" key={i}>
+                  <div className="pf-fold-head">
+                    <span className="pf-fold-pos mono">{i + 1}</span>
+                    <input
+                      value={f.title}
+                      onChange={(e) => setFold({ title: e.target.value })}
+                      placeholder={preset ? preset.title : 'Fold title, e.g. Fabric & care'}
+                      aria-label={`Fold ${i + 1} title`}
+                    />
+                    <button type="button" className="pf-fold-move" onClick={() => move(-1)} disabled={i === 0} aria-label="Move up">↑</button>
+                    <button type="button" className="pf-fold-move" onClick={() => move(1)} disabled={i === list.length - 1} aria-label="Move down">↓</button>
+                    <button type="button" className="pf-chart-x" onClick={() => set('infoSections', list.filter((_, j) => j !== i))} aria-label={`Remove ${f.title || 'fold'}`}>
+                      <IconX width="12" height="12" />
+                    </button>
+                  </div>
+                  {f.kind === 'text' ? (
+                    <div className="pf-field pf-fold-body">
+                      <textarea rows={4} value={f.body} onChange={(e) => setFold({ body: e.target.value })} placeholder="What the customer reads when they open it." aria-label={`Fold ${i + 1} text`} />
+                    </div>
+                  ) : (
+                    <p className="pf-fold-auto mono">
+                      {f.kind === 'details' && 'Fills itself in: the description and details above.'}
+                      {f.kind === 'sizing' && 'Fills itself in: the size chart below, and a link to the size guide.'}
+                      {f.kind === 'delivery' && 'Fills itself in: the delivery and exchange text, the same on every product.'}
+                      {f.kind === 'look' && 'Fills itself in: the other pieces of a lookbook photo this product is in (not shown when it’s in none).'}
+                    </p>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+          <div className="pf-fold-add">
+            <button type="button" className="pf-chart-add mono" onClick={() => set('infoSections', [...(p.infoSections || []), { kind: 'text', title: '', body: '' }])}>
+              + Your own fold
+            </button>
+            {FOLD_KINDS.filter((k) => !(p.infoSections || []).some((f) => f.kind === k.kind)).map((k) => (
+              <button key={k.kind} type="button" className="pf-chart-add mono" onClick={() => set('infoSections', [...(p.infoSections || []), { ...k, body: '' }])}>
+                + {k.title}
+              </button>
+            ))}
+            {cleanFolds(p.infoSections) !== null && (
+              <button type="button" className="pf-chart-add mono" onClick={() => set('infoSections', DEFAULT_FOLDS.map((f) => ({ ...f })))}>
+                ↺ Back to the usual three
+              </button>
+            )}
+          </div>
         </Box>
 
         {/* ---- Sizes ---- */}

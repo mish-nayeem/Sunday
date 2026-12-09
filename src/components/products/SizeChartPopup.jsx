@@ -25,7 +25,8 @@ export default function SizeChartPopup({ open, onClose, chart }) {
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/30 px-4" onClick={onClose} role="dialog" aria-modal="true" aria-label="Size guide">
-      <div className="bg-white w-full max-w-lg p-6" onClick={(e) => e.stopPropagation()}>
+      {/* Warm, orange-tinted paper with a fine grain (index.css). */}
+      <div className="size-guide-paper w-full max-w-lg p-6" onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-between items-center mb-5">
           <h2 className="font-heading text-[24px]">Size guide</h2>
           <button type="button" onClick={onClose} aria-label="Close" className="p-1"><X size={20} strokeWidth={1.5} /></button>
