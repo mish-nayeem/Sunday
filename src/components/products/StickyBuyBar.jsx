@@ -228,7 +228,7 @@ export default function StickyBuyBar({ product, buy, inline = false, away = fals
         <button
           type="button"
           onClick={buy.add}
-          className="h-10 bg-ink text-white text-[11px] uppercase tracking-[0.14em] hover:bg-ink/85"
+          className="h-10 bg-ink text-white text-[10px] uppercase tracking-[0.08em] hover:bg-ink/85"
         >
           Add to bag
         </button>
