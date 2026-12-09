@@ -142,10 +142,14 @@ export default function ProductDetail() {
     if (el) setSlide(Math.round(el.scrollLeft / el.clientWidth));
   };
 
+  // While the product loads: a screen's height of placeholder, so the
+  // footer doesn't show for a moment above the fold before the photos come.
   if (loading) {
     return (
-      <div className="md:grid md:grid-cols-[minmax(0,1fr)_420px]">
-        <div className="aspect-[4/5] bg-stone animate-pulse" />
+      <div className="min-h-[calc(100vh-3.5rem)] md:min-h-[calc(100vh-4rem)]" data-pdp-loading>
+        <div className="md:grid md:grid-cols-[minmax(0,1fr)_420px] p-2 md:p-0">
+          <div className="aspect-[4/5] bg-stone animate-pulse" />
+        </div>
       </div>
     );
   }

@@ -75,3 +75,25 @@ test('the floating bar shows until the page\'s own one is reached, then slides a
   await page.evaluate(() => window.scrollTo(0, 0))
   await expect(float).not.toHaveAttribute('aria-hidden', 'true')
 })
+
+test('while a product loads, the footer stays below the screen', async ({ page }) => {
+  let release
+  const held = new Promise((r) => { release = r })
+  await page.route(SB, async (route) => {
+    const req = route.request(); const url = new URL(req.url())
+    if (url.pathname.startsWith('/storage/')) return route.fulfill({ contentType: 'image/svg+xml', body: svg })
+    const one = (req.headers().accept || '').includes('vnd.pgrst.object')
+    if (url.pathname === '/rest/v1/products') {
+      if (one) await held // the product itself arrives late
+      return route.fulfill({ contentType: 'application/json', body: JSON.stringify(one ? P : [P]) })
+    }
+    if (url.pathname.startsWith('/rest/v1/rpc/')) return route.fulfill({ contentType: 'application/json', body: 'null' })
+    return route.fulfill({ contentType: 'application/json', body: one ? 'null' : '[]' })
+  })
+  await page.goto(`/product/${ID}`)
+  await expect(page.locator('[data-pdp-loading]')).toBeVisible()
+  const footer = await page.locator('footer').boundingBox()
+  expect(footer.y).toBeGreaterThanOrEqual(page.viewportSize().height)
+  release()
+  await expect(page.locator('[data-pdp-loading]')).toHaveCount(0)
+})
