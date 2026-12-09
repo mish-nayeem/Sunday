@@ -126,7 +126,7 @@ function Disclosure({ title, children }) {
   const [open, setOpen] = useState(false);
   if (!children) return null;
   return (
-    <div className="border-b border-ink">
+    <div className="border-b border-rule">
       <button
         type="button"
         onClick={() => setOpen(!open)}
