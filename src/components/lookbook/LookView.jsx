@@ -22,7 +22,7 @@ function useWide() {
 // the same name, price and details as its product page.
 function Details({ product }) {
   return (
-    <div className="max-w-sm">
+    <div className="max-w-sm lg:max-w-[300px] font-heading">
       <ProductHeader product={product} as="h2" />
       <ProductDisclosures product={product} />
       <Link to={`/product/${product.id}`} className="inline-block mt-5 text-[12px] underline underline-offset-4">
@@ -37,7 +37,7 @@ function Details({ product }) {
 // piece's photo.
 function BuyBox({ product }) {
   const { panel } = useBuyPanel(product, { photoSelector: `[data-piece="${product.id}"] img` });
-  return <div className="w-full max-w-sm lg:ml-auto">{panel}</div>;
+  return <div className="w-full max-w-sm lg:max-w-[260px] lg:ml-auto font-heading">{panel}</div>;
 }
 
 // One look from a lookbook, shoppable. On a computer: the look's photo, then
@@ -102,7 +102,10 @@ export default function LookView({ look, items: rawItems, drop }) {
   );
 
   return (
-    <div className="lg:grid lg:grid-cols-[minmax(240px,1fr)_minmax(340px,560px)_minmax(240px,1fr)] lg:gap-10 xl:gap-16">
+    // On a computer the photo column is sized from the screen's height, as on
+    // the product page: each photo is about three quarters of what's left
+    // under the header and the drops bar, so the next one shows under it.
+    <div className="lg:grid lg:grid-cols-[minmax(240px,1fr)_minmax(260px,min(440px,calc((100vh-9rem)*0.6)))_minmax(240px,1fr)] lg:gap-16 xl:gap-28">
       {wide && (
         <aside className="sticky top-36 self-start pt-2">
           {current ? (
