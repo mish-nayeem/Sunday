@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Share2 } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 import { imgUrl } from '@/lib/storage';
@@ -69,17 +69,19 @@ function Disclosure({ title, children }) {
   const [open, setOpen] = useState(false);
   if (!children) return null;
   return (
-    <div className="border-t border-rule">
+    <div className="border-b border-ink">
       <button
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className="w-full flex items-center justify-between py-3 text-left text-[13px]"
+        className="w-full flex items-center justify-between py-3.5 text-left text-[12px]"
       >
         {title}
-        <span aria-hidden="true" className="text-[16px] leading-none">{open ? '−' : '+'}</span>
+        <svg aria-hidden="true" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.6" className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`}>
+          <path d="M3 6l5 5 5-5" />
+        </svg>
       </button>
-      {open && <div className="pb-4 text-[13px] leading-relaxed text-graphite whitespace-pre-line">{children}</div>}
+      {open && <div className="pb-4 text-[12px] leading-relaxed text-graphite whitespace-pre-line">{children}</div>}
     </div>
   );
 }
@@ -126,7 +128,7 @@ export function ShareButton({ product }) {
     <div ref={box} className="relative shrink-0">
       <button type="button" onClick={share} aria-label="Share this product" aria-expanded={open}
         className="p-1.5 -m-1.5 text-coral hover:text-[#E85A3B] transition-colors">
-        <Share2 size={20} strokeWidth={1.75} />
+        <Share2 size={16} strokeWidth={1.75} />
       </button>
       {open && (
         <div className="absolute right-0 top-full mt-2 w-48 bg-white border border-rule shadow-sm py-1 z-20" role="menu">
@@ -149,7 +151,7 @@ export function ProductHeader({ product, as: Heading = 'h1', kicker, priceClass 
   return (
     <>
       {kicker || (
-        <nav className="text-[12px] text-graphite mb-2" aria-label="Breadcrumb">
+        <nav className="text-[12px] text-graphite mb-2 lg:hidden" aria-label="Breadcrumb">
           <Link to="/shop" className="hover:text-ink">Shop</Link>
           {section && (
             <>
@@ -160,11 +162,12 @@ export function ProductHeader({ product, as: Heading = 'h1', kicker, priceClass 
         </nav>
       )}
       <div className="flex items-start justify-between gap-4">
-        <Heading className="font-heading text-[28px] lg:text-[26px] leading-tight">{product.name}</Heading>
-        <div className="pt-1.5"><ShareButton product={product} /></div>
+        <Heading className="font-heading font-normal text-[18px] lg:text-[14px] leading-snug">{product.name}</Heading>
+        <div className="pt-0.5"><ShareButton product={product} /></div>
       </div>
-      {product.variant && <p className="text-[14px] text-graphite mt-0.5">{product.variant}</p>}
-      <p className={`mt-1 text-[15px] ${priceClass}`}>
+      {/* On a computer the colour is named on the buying side, as "Colour:". */}
+      {product.variant && <p className="text-[14px] text-graphite mt-0.5 lg:hidden">{product.variant}</p>}
+      <p className={`mt-0.5 text-[15px] lg:text-[13px] ${priceClass}`}>
         {onSale && <span className="text-graphite line-through mr-2">{formatPrice(product.compare_at)}</span>}
         <span className={onSale ? 'text-coral' : ''}>{formatPrice(product.price)}</span>
       </p>
@@ -181,7 +184,7 @@ export function ProductHeader({ product, as: Heading = 'h1', kicker, priceClass 
 // Product details, sizing and delivery, each folded.
 export function ProductDisclosures({ product }) {
   return (
-    <div className="mt-5 border-b border-rule">
+    <div className="mt-5 lg:mt-6 border-t border-rule lg:border-t-0">
       <Disclosure title="Product details">
         {[product.description, product.details, product.care_instructions, product.sku && `Style no. ${product.sku}`]
           .filter(Boolean).join('\n\n')}
@@ -207,13 +210,12 @@ function visiblePhoto(selector) {
   });
 }
 
-// Colour, size (big buttons; sold-out sizes offer Notify me), Add to bag,
-// Buy now and Save to wishlist — the buying side of a product. Holds its
+// Colour, size (big buttons; sold-out sizes offer Notify me), Add to bag
+// and Save to wishlist — the buying side of a product. Holds its
 // own choices; a new product starts fresh. `photoSelector` finds the photo
 // the add-to-bag animation flies from. Returns { panel, add, size } so the
 // product page's phone bar can share the same Add to bag.
 export function useBuyPanel(product, { photoSelector = '[data-pdp-photo]', onAdded } = {}) {
-  const navigate = useNavigate();
   const [size, setSize] = useState('');
   const [waitSize, setWaitSize] = useState('');
   const [wishOpen, setWishOpen] = useState(false);
@@ -264,12 +266,6 @@ export function useBuyPanel(product, { photoSelector = '[data-pdp-photo]', onAdd
     else flyToBag(visiblePhoto(photoSelector), first && imgUrl(first, 300)).then(openCartDrawer);
   };
 
-  const buyNow = () => {
-    if (!requireSize()) return;
-    addToCart(product, size, 1);
-    navigate('/checkout');
-  };
-
   const pickSize = (s) => {
     if (isSizeAvailable(product, s)) { setSize(s); setWaitSize(''); setSizeError(false); }
     else { setSize(''); setWishOpen(false); setWaitSize(waitSize === s ? '' : s); }
@@ -279,7 +275,7 @@ export function useBuyPanel(product, { photoSelector = '[data-pdp-photo]', onAdd
   const swatches = colours.length > 0 ? [{ id: product.id, name: product.name, variant: product.variant, images: product.images }, ...colours] : [];
   const colourPicker = swatches.length > 0 ? (
     <div className="mt-6 lg:mt-0 mb-6">
-      <p className="text-[13px] mb-2">Colour: <span className="text-graphite">{product.variant || product.name}</span></p>
+      <p className="text-[13px] lg:text-[12px] mb-2">Colour: <span className="text-graphite">{product.variant || product.name}</span></p>
       <div className="flex flex-wrap gap-2">
         {swatches.map((c) => (
           <Link
@@ -298,7 +294,7 @@ export function useBuyPanel(product, { photoSelector = '[data-pdp-photo]', onAdd
     </div>
   ) : product.colors?.length > 0 ? (
     <div className="mt-6 lg:mt-0 mb-6">
-      <p className="text-[13px] mb-2">Colour: <span className="text-graphite">{color}</span></p>
+      <p className="text-[13px] lg:text-[12px] mb-2">Colour: <span className="text-graphite">{color}</span></p>
       <div className="flex flex-wrap gap-2">
         {product.colors.map((c) => (
           <button
@@ -313,6 +309,9 @@ export function useBuyPanel(product, { photoSelector = '[data-pdp-photo]', onAdd
         ))}
       </div>
     </div>
+  ) : product.variant ? (
+    // One colour only: named here on a computer (the header skips it there).
+    <p className="hidden lg:block mb-4 text-[12px]">Colour: <span className="text-graphite">{product.variant}</span></p>
   ) : null;
 
   const pickedAt = product.sizes?.indexOf(size || waitSize) ?? -1;
@@ -322,7 +321,7 @@ export function useBuyPanel(product, { photoSelector = '[data-pdp-photo]', onAdd
   const sizePicker = product.sizes?.length > 0 && (
     <div className="mt-6 lg:mt-0">
       <div className="flex items-center justify-between mb-2.5">
-        <p className={`text-[13px] ${sizeError ? 'text-coral' : ''}`}>
+        <p className={`text-[13px] lg:text-[12px] ${sizeError ? 'text-coral' : ''}`}>
           {sizeError ? 'Choose a size to continue' : <>Size{size && <span className="text-graphite">: {size}</span>}</>}
         </p>
         <button type="button" onClick={() => setChartOpen(true)} className="text-[12px] text-graphite underline underline-offset-4 hover:text-ink">
@@ -401,17 +400,14 @@ export function useBuyPanel(product, { photoSelector = '[data-pdp-photo]', onAdd
         type="button"
         data-buy-add
         onClick={add}
-        className="w-full h-12 bg-ink text-white text-[13px] hover:bg-ink/85"
+        className="w-full h-12 lg:h-11 bg-ink text-white text-[13px] lg:text-[11px] lg:uppercase lg:tracking-[0.14em] hover:bg-ink/85"
       >
         Add to bag
-      </button>
-      <button type="button" onClick={buyNow} className="w-full h-12 border border-ink text-[13px] hover:bg-stone">
-        Buy now
       </button>
       <button
         type="button"
         onClick={() => setWishlisted(toggleWishlist(product.id))}
-        className="w-full pt-2 text-[13px] underline underline-offset-4"
+        className="w-full pt-2 text-[13px] lg:text-[12px] underline underline-offset-4"
       >
         {wishlisted ? 'Saved to wishlist' : 'Save to wishlist'}
       </button>

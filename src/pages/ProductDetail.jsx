@@ -195,8 +195,10 @@ export default function ProductDetail() {
         // the wheel carries on and the whole page moves down to You may also
         // like and the footer.
         <div className="grid grid-cols-[minmax(240px,1fr)_minmax(320px,440px)_minmax(240px,1fr)] gap-16 xl:gap-28 px-6 h-[calc(100vh-4rem)]">
-          <div className="h-full overflow-y-auto hide-scrollbar py-6">
-            <div className="max-w-sm">
+          {/* The name, price and folds, and the buying side, sit level with
+              the middle of the photo, in Neue Montreal. */}
+          <div className="h-full overflow-y-auto hide-scrollbar py-6 flex font-heading">
+            <div className="w-full max-w-[300px] my-auto">
               {header}
               {disclosures}
               {shopTheLook}
@@ -221,8 +223,8 @@ export default function ProductDetail() {
               </div>
             ))}
           </div>
-          <div className="h-full overflow-y-auto hide-scrollbar py-6 flex">
-            <div className="w-full max-w-sm ml-auto my-auto">
+          <div className="h-full overflow-y-auto hide-scrollbar py-6 flex font-heading">
+            <div className="w-full max-w-[260px] ml-auto my-auto">
               {buy.panel}
             </div>
           </div>
