@@ -141,3 +141,15 @@ test('checkout: no footer, no Sign in box at the top, a smaller heading', async 
   await page.goto('/about')
   await expect(page.locator('footer')).toHaveCount(1)
 })
+
+test('checkout: the district box is a plain rectangle, not the phone\'s own rounded one', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('sunday_cart', JSON.stringify([{ productId: 'p1', name: 'Test Shirt', size: 'M', quantity: 1, price: 1500, image: '', sku: '' }])))
+  await page.route(SB, (route) => {
+    const one = (route.request().headers().accept || '').includes('vnd.pgrst.object')
+    return route.fulfill({ contentType: 'application/json', body: one ? 'null' : '[]' })
+  })
+  await page.goto('/checkout')
+  const district = page.locator('#co-district')
+  await expect(district).toHaveCSS('appearance', 'none')
+  await expect(district).toHaveCSS('border-top-left-radius', '0px')
+})

@@ -421,7 +421,7 @@ export default function Checkout() {
                 <div>
                   <label htmlFor="co-district" className="text-[12px] block mb-1">District *</label>
                   <select id="co-district" required value={form.district}
-                    onChange={(e) => setForm({ ...form, district: e.target.value })} className="w-full h-10 border border-rule px-3 text-[13px] bg-white outline-none focus:border-ink transition-colors placeholder:text-graphite/60">
+                    onChange={(e) => setForm({ ...form, district: e.target.value })} className="select-plain w-full h-10 border border-rule px-3 text-[13px] bg-white outline-none focus:border-ink transition-colors placeholder:text-graphite/60">
                     <option value="">Select your district</option>
                     <optgroup label="Inside Dhaka · cash on delivery">
                       <option value="Dhaka">Dhaka</option>
@@ -608,7 +608,7 @@ export default function Checkout() {
                             id={`size-${item.productId}-${item.size}`}
                             value={item.size}
                             onChange={(e) => changeCartItemSize(item.productId, item.size, e.target.value)}
-                            className="h-8 w-[96px] shrink-0 border border-rule bg-white pl-2 pr-6 outline-none focus:border-ink"
+                            className="select-plain h-8 w-[96px] shrink-0 border border-rule bg-white pl-2 pr-6 outline-none focus:border-ink"
                           >
                             {sizes.map((sz) => {
                               const ok = !product || isSizeAvailable(product, sz) || sz === item.size;
