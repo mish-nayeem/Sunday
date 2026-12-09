@@ -66,3 +66,12 @@ test('a swipe changes the card\'s photo, round in a circle, without opening it',
   await photo.click()
   await expect(page).toHaveURL(new RegExp(`/product/${ID}`))
 })
+
+test('on a phone the shop\'s tab bar is small: 9.5px words, a lower bar', async ({ page }) => {
+  await mock(page)
+  await page.goto('/shop')
+  const filter = page.getByRole('button', { name: /^Filter/ })
+  await expect(filter).toHaveCSS('font-size', '9.5px')
+  const bar = await filter.locator('..').boundingBox()
+  expect(bar.height).toBeLessThanOrEqual(44)
+})

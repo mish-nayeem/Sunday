@@ -209,8 +209,8 @@ export default function Shop() {
           inside a drop, the categories everywhere else, as set in Admin → Side
           menu — and a single Filter button (sold out, size) on the right. */}
       <div className="sticky top-14 md:top-16 z-30 bg-white border-b border-rule">
-        <div className="h-14 md:h-16 px-4 md:px-6 flex items-center gap-6 text-[13px]">
-          <nav className="flex-1 min-w-0 h-full flex items-center gap-7 overflow-x-auto hide-scrollbar max-md:pr-6 max-md:[mask-image:linear-gradient(to_right,black_80%,transparent)]" aria-label={drop ? 'Drops' : 'Categories'}>
+        <div className="h-11 md:h-16 px-4 md:px-6 flex items-center gap-5 md:gap-6 text-[13px]">
+          <nav className="flex-1 min-w-0 h-full flex items-center gap-5 md:gap-7 overflow-x-auto hide-scrollbar max-md:pr-6 max-md:[mask-image:linear-gradient(to_right,black_80%,transparent)]" aria-label={drop ? 'Drops' : 'Categories'}>
             {tabs.map((m) => {
               const on = isCurrent(m.to, params);
               return (
@@ -218,7 +218,7 @@ export default function Shop() {
                   key={m.key}
                   to={m.to}
                   aria-current={on ? 'page' : undefined}
-                  className={`relative shrink-0 h-full flex items-center text-[11px] uppercase tracking-[0.16em] transition-colors ${
+                  className={`relative shrink-0 h-full flex items-center text-[9.5px] md:text-[11px] uppercase tracking-[0.14em] md:tracking-[0.16em] transition-colors ${
                     on ? 'text-ink' : 'text-graphite hover:text-ink'
                   }`}
                 >
@@ -228,7 +228,7 @@ export default function Shop() {
               );
             })}
           </nav>
-          <button type="button" onClick={() => setDrawerOpen(true)} className="shrink-0 text-[11px] uppercase tracking-[0.16em]">
+          <button type="button" onClick={() => setDrawerOpen(true)} className="shrink-0 text-[9.5px] md:text-[11px] uppercase tracking-[0.14em] md:tracking-[0.16em]">
             Filter{filterCount ? ` (${filterCount})` : ''}
           </button>
         </div>

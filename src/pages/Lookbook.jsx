@@ -97,8 +97,8 @@ export default function Lookbook() {
   return (
     <div className="pb-20">
       <div className="sticky top-14 md:top-16 z-30 bg-white border-b border-rule">
-        <div className="h-14 md:h-16 px-4 md:px-6 flex items-center gap-6">
-          <nav className="flex-1 min-w-0 h-full flex items-center gap-7 overflow-x-auto hide-scrollbar max-md:pr-6 max-md:[mask-image:linear-gradient(to_right,black_80%,transparent)]" aria-label="Drops">
+        <div className="h-11 md:h-16 px-4 md:px-6 flex items-center gap-5 md:gap-6">
+          <nav className="flex-1 min-w-0 h-full flex items-center gap-5 md:gap-7 overflow-x-auto hide-scrollbar max-md:pr-6 max-md:[mask-image:linear-gradient(to_right,black_80%,transparent)]" aria-label="Drops">
             {(drops.length ? drops : [{ key: drop, label: drop, drop }]).map((m) => {
               const on = dropKey(m.drop) === dropKey(drop);
               return (
@@ -106,7 +106,7 @@ export default function Lookbook() {
                   key={m.key}
                   to={lookbookLink(m.drop)}
                   aria-current={on ? 'page' : undefined}
-                  className={`relative shrink-0 h-full flex items-center text-[11px] uppercase tracking-[0.16em] transition-colors ${on ? 'text-ink' : 'text-graphite hover:text-ink'}`}
+                  className={`relative shrink-0 h-full flex items-center text-[9.5px] md:text-[11px] uppercase tracking-[0.14em] md:tracking-[0.16em] transition-colors ${on ? 'text-ink' : 'text-graphite hover:text-ink'}`}
                 >
                   {m.label}
                   {on && <span className="absolute inset-x-0 bottom-0 h-px bg-burgundy" aria-hidden="true" />}
@@ -114,7 +114,7 @@ export default function Lookbook() {
               );
             })}
           </nav>
-          <Link to={dropLink(drop)} className="shrink-0 text-[11px] uppercase tracking-[0.16em] hover:underline underline-offset-4">
+          <Link to={dropLink(drop)} className="shrink-0 text-[9.5px] md:text-[11px] uppercase tracking-[0.14em] md:tracking-[0.16em] hover:underline underline-offset-4">
             Shop the drop
           </Link>
         </div>
@@ -135,7 +135,7 @@ export default function Lookbook() {
         <div className="px-4 md:px-6 pt-10 md:pt-14">
           <div className="flex items-end justify-between gap-4 pb-6">
             <h2 className="font-heading text-[30px] md:text-[40px] leading-none">More from {drop}</h2>
-            <Link to={dropLink(drop)} className="shrink-0 text-[11px] uppercase tracking-[0.16em] hover:underline underline-offset-4">Shop all</Link>
+            <Link to={dropLink(drop)} className="shrink-0 text-[9.5px] md:text-[11px] uppercase tracking-[0.14em] md:tracking-[0.16em] hover:underline underline-offset-4">Shop all</Link>
           </div>
           {dropProducts === null ? (
             <div className="grid grid-cols-2 md:grid-cols-4 gap-x-2 md:gap-x-3 gap-y-8">
