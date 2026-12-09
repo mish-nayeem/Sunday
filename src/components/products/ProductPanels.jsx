@@ -88,10 +88,10 @@ function SizeDropdown({ product, size, waitSize, sizeError, onPick }) {
         aria-expanded={open}
         aria-label={size ? `Size ${size}. Change size` : 'Select size'}
         onClick={() => setOpen((v) => !v)}
-        className={`w-full h-11 flex items-stretch border bg-white text-left text-[12px] ${sizeError ? 'border-coral text-coral' : 'border-rule'}`}
+        className={`w-full h-11 flex items-stretch border bg-white text-left text-[12px] ${sizeError ? 'border-ink' : 'border-rule'}`}
       >
         <span className="flex-1 flex items-center px-3.5">{shown}</span>
-        <span className={`w-11 flex items-center justify-center border-l ${sizeError ? 'border-coral' : 'border-rule'}`}>
+        <span className={`w-11 flex items-center justify-center border-l ${sizeError ? 'border-ink' : 'border-rule'}`}>
           <svg aria-hidden="true" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.6" className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`}>
             <path d="M3 6l5 5 5-5" />
           </svg>
@@ -331,7 +331,7 @@ export function useBuyPanel(product, { photoSelector = '[data-pdp-photo]', onAdd
   const swatches = colours.length > 0 ? [{ id: product.id, name: product.name, variant: product.variant, images: product.images }, ...colours] : [];
   const colourPicker = swatches.length > 0 ? (
     <div className="mt-6 lg:mt-0 mb-6">
-      <p className="text-[13px] lg:text-[12px] mb-2">Colour: <span className="text-graphite">{product.variant || product.name}</span></p>
+      <p className="text-[13px] mb-2 lg:hidden">Colour: <span className="text-graphite">{product.variant || product.name}</span></p>
       <div className="flex flex-wrap gap-2">
         {swatches.map((c) => (
           <Link
@@ -350,7 +350,7 @@ export function useBuyPanel(product, { photoSelector = '[data-pdp-photo]', onAdd
     </div>
   ) : product.colors?.length > 0 ? (
     <div className="mt-6 lg:mt-0 mb-6">
-      <p className="text-[13px] lg:text-[12px] mb-2">Colour: <span className="text-graphite">{color}</span></p>
+      <p className="text-[13px] mb-2 lg:hidden">Colour: <span className="text-graphite">{color}</span></p>
       <div className="flex flex-wrap gap-2">
         {product.colors.map((c) => (
           <button
@@ -365,9 +365,6 @@ export function useBuyPanel(product, { photoSelector = '[data-pdp-photo]', onAdd
         ))}
       </div>
     </div>
-  ) : product.variant ? (
-    // One colour only: named here on a computer (the header skips it there).
-    <p className="hidden lg:block mb-4 text-[12px]">Colour: <span className="text-graphite">{product.variant}</span></p>
   ) : null;
 
   const pickedAt = product.sizes?.indexOf(size || waitSize) ?? -1;
@@ -389,12 +386,12 @@ export function useBuyPanel(product, { photoSelector = '[data-pdp-photo]', onAdd
           Notify me form below (Admin → Customers → Wishlist). */}
       {/* On a computer: the Select Size box instead. */}
       <div className="hidden lg:block">
-        <SizeDropdown product={product} size={size} waitSize={waitSize} sizeError={sizeError} onPick={pickSize} />
-        <div className="flex justify-end mt-2">
-          <button type="button" onClick={() => setChartOpen(true)} className="text-[11px] text-graphite underline underline-offset-4 hover:text-ink">
+        <div className="flex justify-start mb-2.5">
+          <button type="button" onClick={() => setChartOpen(true)} className="text-[12px] underline underline-offset-4 hover:text-graphite">
             Size guide
           </button>
         </div>
+        <SizeDropdown product={product} size={size} waitSize={waitSize} sizeError={sizeError} onPick={pickSize} />
       </div>
       <div
         role="radiogroup"
@@ -430,7 +427,7 @@ export function useBuyPanel(product, { photoSelector = '[data-pdp-photo]', onAdd
           );
         })}
       </div>
-      <p className="mt-2 text-[12px] text-graphite empty:hidden">
+      <p className="mt-2 text-[12px] text-graphite empty:hidden lg:hidden">
         {waitSize
           ? null
           : size && left != null && left <= 3

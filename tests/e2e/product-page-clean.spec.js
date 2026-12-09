@@ -39,9 +39,12 @@ test('on a computer: small name in Neue Montreal, ADD TO BAG, no Buy now', async
   const font = await name.evaluate((el) => ({ size: getComputedStyle(el).fontSize, family: getComputedStyle(el).fontFamily }))
   expect(font.size).toBe('14px')
   expect(font.family).toContain('Neue Montreal')
-  // No breadcrumb on a computer; the colour is named on the buying side.
+  // No breadcrumb and no colour name on a computer; Size guide sits above
+  // the size box.
   await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toBeHidden()
-  await expect(page.getByText('Colour:')).toBeVisible()
+  await expect(page.getByText('Colour:')).toBeHidden()
+  const guide = page.getByRole('button', { name: 'Size guide' }).filter({ visible: true })
+  await expect(guide).toHaveCount(1)
 
   await expect(page.getByRole('button', { name: 'Buy now' })).toHaveCount(0)
   const add = page.locator('[data-buy-add]:visible')
@@ -61,6 +64,10 @@ test('on a computer: small name in Neue Montreal, ADD TO BAG, no Buy now', async
   await list.getByRole('button', { name: 'L', exact: true }).click()
   await expect(list).toBeHidden()
   await expect(page.getByRole('button', { name: 'Size L. Change size' })).toHaveText('Size L')
+  // No "Only 2 left" on a computer.
+  await expect(page.getByText(/left in L/)).toBeHidden()
+  const [g, b] = await Promise.all([guide.boundingBox(), page.getByRole('button', { name: 'Size L. Change size' }).boundingBox()])
+  expect(g.y).toBeLessThan(b.y)
   await shot(page, 'size-closed')
 
   // The folds open with their chevron.
