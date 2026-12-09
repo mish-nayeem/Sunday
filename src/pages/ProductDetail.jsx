@@ -194,7 +194,9 @@ export default function ProductDetail() {
         // the one under it has reached its end (or has nothing to scroll),
         // the wheel carries on and the whole page moves down to You may also
         // like and the footer.
-        <div className="grid grid-cols-[minmax(240px,1fr)_minmax(320px,440px)_minmax(240px,1fr)] gap-16 xl:gap-28 px-6 h-[calc(100vh-4rem)]">
+        // The photo column is sized from the screen's height: each photo is
+        // about three quarters of it, so the next one shows under it.
+        <div className="grid grid-cols-[minmax(240px,1fr)_minmax(260px,min(440px,calc((100vh-4rem)*0.6)))_minmax(240px,1fr)] gap-16 xl:gap-28 px-6 h-[calc(100vh-4rem)]">
           {/* The name, price and folds, and the buying side, sit level with
               the middle of the photo, in Neue Montreal. */}
           <div className="h-full overflow-y-auto hide-scrollbar py-6 flex font-heading">
