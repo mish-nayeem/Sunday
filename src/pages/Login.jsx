@@ -106,7 +106,8 @@ export default function Login() {
   const field = 'w-full border border-rule px-3 h-12 text-[15px] bg-white outline-none focus:border-ink';
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-16 bg-white">
+    // On the shop's paper too (.paper-site), though it sits outside the shop's layout.
+    <div className="paper-site min-h-screen flex items-center justify-center px-4 py-16">
       <div className="w-full max-w-sm">
         <Link to="/" className="block w-fit mx-auto mb-10" aria-label="SUNDAY home">
           <img src={logo} alt="SUNDAY" className="h-7 w-auto" />
