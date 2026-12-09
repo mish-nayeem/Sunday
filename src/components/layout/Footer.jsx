@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { fetchFooterAbout, DEFAULT_FOOTER_ABOUT } from '@/admin/lib/siteSettings.js';
 import { supabase } from '@/lib/supabaseClient';
 import { useBusiness } from '@/admin/lib/business.js';
+import SocialIcons from '@/components/layout/SocialIcons';
 
 // One quiet band: the sign-up (a big, very light email line), the links in
 // spaced capitals two to a row — each opens its own page (Support opens the
@@ -17,13 +18,9 @@ const LINKS = [
   { to: '/about', label: 'About' },
 ];
 
-const SOCIAL = [
-  { href: 'https://www.instagram.com/sunday.clothin?igsh=MWhyZzNpZzNod2xsZQ==', label: 'Instagram' },
-  { href: 'https://www.facebook.com/share/19U1FfCwMY/', label: 'Facebook' },
-];
-
-// Spaced capitals in a soft dark grey, two to a row (Footer links).
-const linkCls = 'whitespace-nowrap text-[11px] sm:text-[12px] lg:text-[10.5px] uppercase tracking-[0.06em] sm:tracking-[0.08em] text-[#3A3A36] hover:text-coral transition-colors';
+// Spaced capitals in a soft dark grey, two to a row (Footer links); a
+// touch smaller on a phone.
+const linkCls = 'whitespace-nowrap text-[10px] sm:text-[12px] lg:text-[10.5px] uppercase tracking-[0.06em] sm:tracking-[0.08em] text-[#3A3A36] hover:text-coral transition-colors';
 
 export default function Footer() {
   const [email, setEmail] = useState('');
@@ -96,14 +93,9 @@ export default function Footer() {
 
         {/* The links, two to a row */}
         <nav aria-label="Footer" className="lg:pt-6 lg:min-w-[340px]">
-          <ul className="grid grid-cols-2 gap-x-4 sm:gap-x-8 gap-y-3.5 lg:gap-y-2.5">
+          <ul className="grid grid-cols-2 gap-x-4 sm:gap-x-8 gap-y-2.5 sm:gap-y-3.5 lg:gap-y-2.5">
             {LINKS.map((l) => (
               <li key={l.to}><Link to={l.to} className={linkCls}>{l.label}</Link></li>
-            ))}
-            {SOCIAL.map((s) => (
-              <li key={s.label}>
-                <a href={s.href} target="_blank" rel="noopener noreferrer" className={linkCls}>{s.label}</a>
-              </li>
             ))}
           </ul>
         </nav>
@@ -112,10 +104,15 @@ export default function Footer() {
       {/* The small print, and in the middle the sun — SUNDAY's coral circle
           on cream — which takes you home. Clear of the chat button on the right. */}
       <div className="mt-7 flex flex-col gap-3 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-center">
-        <p className="order-2 sm:order-none text-[12px] lg:text-[11px] text-graphite">© {new Date().getFullYear()} SUNDAY · Dhaka, Bangladesh
+        <div className="order-2 sm:order-none flex flex-col gap-3">
+        {/* The social icons, just above the small print (links: Admin →
+            Website → Business details → SOCIAL LINKS). */}
+        <SocialIcons />
+        <p className="text-[12px] lg:text-[11px] text-graphite">© {new Date().getFullYear()} SUNDAY · Dhaka, Bangladesh
           {biz?.trade_license && <> · Trade licence {biz.trade_license}</>}
           {biz?.dbid && <> · DBID {biz.dbid}</>}
         </p>
+        </div>
         <Link
           to="/"
           aria-label="SUNDAY home"
