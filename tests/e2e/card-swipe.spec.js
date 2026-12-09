@@ -67,11 +67,14 @@ test('a swipe changes the card\'s photo, round in a circle, without opening it',
   await expect(page).toHaveURL(new RegExp(`/product/${ID}`))
 })
 
-test('on a phone the shop\'s tab bar is small: 9.5px words, a lower bar', async ({ page }) => {
+test('on a phone the shop\'s tab bar is small: 9.5px words, a filter icon, a lower bar', async ({ page }) => {
   await mock(page)
   await page.goto('/shop')
+  // Filter is an icon, not a word.
   const filter = page.getByRole('button', { name: /^Filter/ })
-  await expect(filter).toHaveCSS('font-size', '9.5px')
+  await expect(filter.locator('svg')).toBeVisible()
+  await expect(filter).not.toContainText('Filter')
+  await expect(page.getByRole('link', { name: 'All products' }).first()).toHaveCSS('font-size', '9.5px')
   const bar = await filter.locator('..').boundingBox()
   expect(bar.height).toBeLessThanOrEqual(44)
 })

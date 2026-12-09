@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { X } from 'lucide-react';
+import { X, SlidersHorizontal } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 import ProductCard from '@/components/products/ProductCard';
 import { SECTIONS, COLLECTIONS, SIZE_ORDER, isSizeAvailable, isSoldOut } from '@/lib/catalog';
@@ -223,13 +223,22 @@ export default function Shop() {
                   }`}
                 >
                   {m.label}
-                  {on && <span className="absolute inset-x-0 bottom-0 h-px bg-burgundy" aria-hidden="true" />}
+                  {/* A hairline under the tab you're on. */}
+                  {on && <span className="absolute inset-x-0 bottom-0 h-px bg-burgundy origin-bottom scale-y-50" aria-hidden="true" />}
                 </Link>
               );
             })}
           </nav>
-          <button type="button" onClick={() => setDrawerOpen(true)} className="shrink-0 text-[9.5px] md:text-[11px] uppercase tracking-[0.14em] md:tracking-[0.16em]">
-            Filter{filterCount ? ` (${filterCount})` : ''}
+          {/* The filter icon; a small number beside it when filters are on. */}
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            aria-label={filterCount ? `Filter (${filterCount} on)` : 'Filter'}
+            title="Filter"
+            className="shrink-0 relative p-1 -mr-1 flex items-center gap-1 text-ink"
+          >
+            <SlidersHorizontal size={17} strokeWidth={1.4} aria-hidden="true" />
+            {filterCount > 0 && <span className="text-[10px] tabular-nums" aria-hidden="true">{filterCount}</span>}
           </button>
         </div>
       </div>
