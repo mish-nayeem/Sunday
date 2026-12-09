@@ -77,7 +77,7 @@ jobs:
                 sha="$head"
               fi
             fi
-            echo "After the Supabase workflow ($sha): go=$go""
+            echo "After the Supabase workflow ($sha): go=$go"
           elif [ "$event" = "push" ]; then
             sha="${{ github.sha }}"
             before="${{ github.event.before }}"
