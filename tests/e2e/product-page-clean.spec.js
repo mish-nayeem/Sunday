@@ -99,3 +99,18 @@ test('the photo viewer zooms once, by a set amount', async ({ page }) => {
   expect(zoomedW).toBeLessThanOrEqual(fitted * 1.75 + 2)
   expect(zoomedW).toBeGreaterThanOrEqual(fitted * 1.75 - 2)
 })
+
+test('the lines under the folds are the light grey of the size box', async ({ page }) => {
+  await page.route(SB, async (route) => {
+    const req = route.request(); const url = new URL(req.url())
+    if (url.pathname.startsWith('/storage/')) return route.fulfill({ contentType: 'image/png', body: PNG })
+    const one = (req.headers().accept || '').includes('vnd.pgrst.object')
+    if (url.pathname === '/rest/v1/products') return route.fulfill({ contentType: 'application/json', body: JSON.stringify(one ? P : [P]) })
+    if (url.pathname.startsWith('/rest/v1/rpc/')) return route.fulfill({ contentType: 'application/json', body: 'null' })
+    return route.fulfill({ contentType: 'application/json', body: one ? 'null' : '[]' })
+  })
+  await page.goto(`/product/${ID}`)
+  const fold = page.getByRole('button', { name: 'Sizing' }).locator('..')
+  // #E4E2DF, the rule grey the size box uses.
+  await expect(fold).toHaveCSS('border-bottom-color', 'rgb(228, 226, 223)')
+})
