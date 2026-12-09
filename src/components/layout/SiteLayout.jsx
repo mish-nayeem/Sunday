@@ -18,7 +18,8 @@ export default function SiteLayout() {
     if (meta) applyPageMeta(meta.title, meta.description);
   }, [pathname, search]);
   return (
-    <div className="min-h-screen flex flex-col">
+    // .paper-site (index.css): the whole shop on a fine off-white paper.
+    <div className="paper-site min-h-screen flex flex-col">
       <Header />
       {/* Keyed on the path so each new page fades in (.page-in); filters on
           the same page don't. */}
