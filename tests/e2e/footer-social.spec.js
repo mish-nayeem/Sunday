@@ -81,3 +81,12 @@ test('all four icons always show, without a ring; one without a link isn\'t clic
   await expect(list.locator('[data-social="tiktok"]')).toHaveAttribute('role', 'img')
   await expect(list.getByRole('link', { name: 'Facebook' })).toHaveCSS('border-top-width', '0px')
 })
+
+test('the chat button is in the logo\'s colours: blue inside, coral ring', async ({ page }) => {
+  await mock(page, null)
+  await page.goto('/about')
+  const chat = page.getByRole('link', { name: 'Chat with us on WhatsApp' })
+  await expect(chat).toHaveCSS('background-color', 'rgb(64, 138, 224)')
+  await expect(chat).toHaveCSS('border-top-color', 'rgb(255, 114, 84)')
+  if (process.env.CHAT_SHOT) await chat.screenshot({ path: process.env.CHAT_SHOT })
+})
