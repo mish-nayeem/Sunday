@@ -82,6 +82,11 @@ test('Entry / Exit page: pickers, one line per order, EXITED on the card', async
   await page.locator('.ee-picker-foot').getByRole('button', { name: /Exit 1 pc/ }).click()
   await expect.poll(() => calls.length).toBe(1)
   expect(calls[0].body.p_order_id).toBe('SND-1000000003')
+  // The exit is saved and the page has reloaded its orders (the picker
+  // closes with a note) before ↩ Entry: on a slow machine, opening it while
+  // that reload lands swapped the list under the click.
+  await expect(page.locator('.ee-note')).toBeVisible()
+  await expect(page.locator('.ee-picker')).toHaveCount(0)
   // ↩ Entry: only the partly delivered one, only its handed-back L.
   await page.locator('.ee-actions').getByRole('button', { name: '↩ Entry' }).click()
   const picks = page.locator('.ee-picker .ee-pick')
