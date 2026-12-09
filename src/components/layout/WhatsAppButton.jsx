@@ -23,9 +23,9 @@ export default function WhatsAppButton() {
       href={`https://wa.me/${number}`}
       target="_blank" rel="noopener noreferrer"
       aria-label="Chat with us on WhatsApp"
-      // The logo's colours: its blue inside, its coral as the ring, the
-      // message icon in white.
-      className={`fixed bottom-5 right-5 z-30 w-12 h-12 bg-[#408AE0] text-white border-2 border-coral rounded-full items-center justify-center shadow-sm hover:bg-[#3479CC] transition-colors ${onProduct ? 'hidden md:flex' : 'flex'}`}
+      // The logo's colours: a light tint of its sky blue inside, its coral
+      // for the ring and the message icon.
+      className={`fixed bottom-5 right-5 z-30 w-12 h-12 bg-[#DCEBFA] text-coral border-2 border-coral rounded-full items-center justify-center shadow-sm hover:bg-[#C9DFF7] transition-colors ${onProduct ? 'hidden md:flex' : 'flex'}`}
     >
       <MessageCircle size={20} strokeWidth={1.5} />
     </a>
