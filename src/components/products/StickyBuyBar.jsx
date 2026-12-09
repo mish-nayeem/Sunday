@@ -21,7 +21,10 @@ import { joinWishlist, hasJoined, savedEmail } from '@/admin/lib/wishlist.js';
 // and is mailed when the piece is back.
 // It stays at the bottom the whole time the product's page is open (the page
 // gets room under its footer for it), and goes with the page.
-export default function StickyBuyBar({ product, buy }) {
+// `inline`: the same controls in the page, under the product's name and
+// price, with no name line of its own. `away`: the floating one slides off
+// (the page's own controls are on screen, or scrolled past).
+export default function StickyBuyBar({ product, buy, inline = false, away = false }) {
   const [open, setOpen] = useState(''); // '' | 'colour' | 'size'
   const [wish, setWish] = useState(hasJoined(product.id) ? 'done' : ''); // '' | 'form' | 'sending' | 'done' | 'error'
   const [email, setEmail] = useState(savedEmail());
@@ -40,13 +43,13 @@ export default function StickyBuyBar({ product, buy }) {
   // them: the bar's height, kept up to date, while it's on screen (phones).
   useEffect(() => {
     const el = box.current;
-    if (!el || !window.matchMedia('(max-width: 767px)').matches) return undefined;
+    if (inline || away || !el || !window.matchMedia('(max-width: 767px)').matches) return undefined;
     const fit = () => { document.body.style.paddingBottom = `${el.offsetHeight}px`; };
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(el);
     return () => { ro.disconnect(); document.body.style.paddingBottom = ''; };
-  }, []);
+  }, [inline, away]);
   useEffect(() => { setWish(hasJoined(product.id) ? 'done' : ''); }, [product.id]);
 
   const submitWish = async (e) => {
@@ -106,7 +109,11 @@ export default function StickyBuyBar({ product, buy }) {
   return (
     <div
       ref={box}
-      className="md:hidden fixed inset-x-0 bottom-0 z-40 bg-white border-t border-rule px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]"
+      data-buy-bar={inline ? 'inline' : 'float'}
+      aria-hidden={!inline && away ? true : undefined}
+      className={inline
+        ? 'md:hidden mt-5'
+        : `md:hidden fixed inset-x-0 bottom-0 z-40 bg-white border-t border-rule px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] transition-transform duration-300 ${away ? 'translate-y-full pointer-events-none' : 'translate-y-0'}`}
     >
       {/* A sold-out size tapped: the email for when it's back. */}
       {buy.waitSize && (
@@ -117,13 +124,13 @@ export default function StickyBuyBar({ product, buy }) {
         </div>
       )}
 
-      <div className="flex items-baseline justify-between gap-3 mb-2">
+      {!inline && <div className="flex items-baseline justify-between gap-3 mb-2">
         <p className="font-heading text-[12px] tracking-[0.02em] truncate">{product.name}</p>
         <p className="font-heading text-[12px] shrink-0">
           {onSale && <span className="text-graphite line-through mr-1.5">{formatPrice(product.compare_at)}</span>}
           <span className={onSale ? 'text-coral' : ''}>{formatPrice(product.price)}</span>
         </p>
-      </div>
+      </div>}
 
       {buy.soldOut ? (
         // Sold out: the wishlist instead of the bag.

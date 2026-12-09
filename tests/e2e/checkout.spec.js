@@ -48,7 +48,7 @@ test('a shopper can buy a shirt in Dhaka', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Test Shirt' }).first()).toBeVisible()
 
   // The phone's buying bar: no size yet → it asks for one instead of adding.
-  const bar = page.locator('div.fixed.bottom-0').filter({ hasText: 'Add to bag' })
+  const bar = page.locator('[data-buy-bar="inline"]')
   await bar.getByRole('button', { name: 'Add to bag' }).click()
   await bar.getByRole('button', { name: /^M$/ }).click()
   await bar.getByRole('button', { name: 'Add to bag' }).click()
@@ -98,7 +98,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 
 async function toOutsideDhakaPayment(page) {
   await page.goto(`/product/${ID}`)
-  const bar = page.locator('div.fixed.bottom-0').filter({ hasText: 'Add to bag' })
+  const bar = page.locator('[data-buy-bar="inline"]')
   await bar.getByRole('button', { name: 'Add to bag' }).click()
   await bar.getByRole('button', { name: /^M$/ }).click()
   await bar.getByRole('button', { name: 'Add to bag' }).click()

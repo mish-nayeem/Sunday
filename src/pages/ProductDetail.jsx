@@ -56,6 +56,17 @@ export default function ProductDetail() {
   const railRef = useRef(null);
   const [viewer, setViewer] = useState(null); // photo index open full screen, or null
   const wide = useWide();
+  // The page's own size / ADD TO BAG on a phone: once it's on screen (or
+  // scrolled past), the floating bar at the bottom slides away.
+  const inlineBuy = useRef(null);
+  const [inlineSeen, setInlineSeen] = useState(false);
+  useEffect(() => {
+    const el = inlineBuy.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver(([e]) => setInlineSeen(e.isIntersecting || e.boundingClientRect.top < 0));
+    io.observe(el);
+    return () => io.disconnect();
+  }, [loading, raw, wide]);
   // On a phone (and tablet) Add to bag shows "Item added to cart" rising from
   // the bottom; on a wide screen the bag opens as before.
   const [added, setAdded] = useState(null);
@@ -151,7 +162,7 @@ export default function ProductDetail() {
   const images = (product.images || []).filter(Boolean);
   const soldOut = isSoldOut(product);
   // On a phone the price is in the buying bar, not under the photos.
-  const header = <ProductHeader product={product} priceClass="max-md:hidden" />;
+  const header = <ProductHeader product={product} />;
   const disclosures = <ProductDisclosures product={product} look={look} />;
 
   // Pieces worn with this one in a lookbook photo (Admin → Lookbook): under
@@ -277,6 +288,10 @@ export default function ProductDetail() {
               {/* On a phone the bar at the bottom does the buying (and, sold
                   out, the wishlist). */}
               <div className="hidden md:block">{buy.panel}</div>
+              {/* On a phone: size and ADD TO BAG right here, in the page. */}
+              <div ref={inlineBuy}>
+                <StickyBuyBar product={product} buy={buy} inline />
+              </div>
               {disclosures}
               {shopTheLook}
             </div>
@@ -314,7 +329,7 @@ export default function ProductDetail() {
       {/* Phone: the buying bar — name, price, colour, size, Add to bag. */}
       {/* Phone: stays at the bottom the whole time on this product's page;
           a new product brings its own. */}
-      <StickyBuyBar product={product} buy={buy} />
+      <StickyBuyBar product={product} buy={buy} away={inlineSeen} />
       <AddedSheet added={added} onClose={() => setAdded(null)} />
 
     </div>
