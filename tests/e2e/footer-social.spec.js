@@ -92,10 +92,17 @@ test('the chat button is just the coral message icon: no circle, no fill', async
   if (process.env.CHAT_SHOT) await chat.screenshot({ path: process.env.CHAT_SHOT })
 })
 
-test('the newsletter line is the same light grey as the other lines', async ({ page }) => {
+test('the newsletter field is a box with a light black border, its hint a soft dark grey', async ({ page }) => {
   await mock(page, null)
   await page.goto('/about')
-  const form = page.locator('footer form')
-  await expect(form).toHaveCSS('border-bottom-color', 'rgb(228, 226, 223)')
-  await expect(form).toHaveCSS('border-bottom-width', '1px')
+  const form = page.locator('footer form[data-newsletter-box]')
+  for (const side of ['top', 'right', 'bottom', 'left']) {
+    await expect(form).toHaveCSS(`border-${side}-width`, '1px')
+    await expect(form).toHaveCSS(`border-${side}-color`, 'rgba(0, 0, 0, 0.25)')
+  }
+  const hint = await page.locator('#footer-email').evaluate((el) => getComputedStyle(el, '::placeholder').color)
+  expect(hint).toBe('rgb(140, 138, 133)')
+  // Typing in it: the border a little darker.
+  await page.locator('#footer-email').focus()
+  await expect(form).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0.5)')
 })
