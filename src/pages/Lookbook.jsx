@@ -144,7 +144,7 @@ export default function Lookbook() {
           ) : more.length === 0 ? (
             <p className="py-10 text-[13px] text-graphite">Every piece from this drop is in the look above.</p>
           ) : (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-x-2 md:gap-x-3 gap-y-8" data-testid="more-from-drop">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-x-1.5 gap-y-8" data-testid="more-from-drop">
               {more.map((p) => <ProductCard key={p.id} product={p} />)}
             </div>
           )}
