@@ -90,3 +90,30 @@ test('a card shows the price on the line under the name, lined up with it on the
   expect(p.y).toBeGreaterThanOrEqual(n.y + n.height - 1)
   expect(Math.abs(p.x - n.x)).toBeLessThan(2)
 })
+
+test.describe('on a computer', () => {
+  test.use({ viewport: { width: 1366, height: 900 }, isMobile: false, hasTouch: false })
+  test('resting the pointer on a card slides its photos along, one by one, and back to the first after', async ({ page }) => {
+    await mock(page)
+    await page.goto('/shop')
+    const photo = page.locator(`a[href="/product/${ID}"][aria-hidden="true"]`).first()
+    const strip = photo.locator('[data-card-strip]')
+    await expect(strip).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)')
+    // Each photo has its own place in the strip (the first again at the end).
+    await expect(strip.locator(':scope > div')).toHaveCount(4)
+    expect(await strip.evaluate((el) => getComputedStyle(el).transition)).toContain('1.1s')
+    const shift = () => strip.evaluate((el) => {
+      const m = getComputedStyle(el).transform.match(/matrix\(([^)]+)\)/)
+      return m ? Math.round(Number(m[1].split(',')[4]) / el.clientWidth * 100) / 100 : 0
+    })
+    await photo.hover()
+    // One photo along: the strip moves a whole card's width, smoothly.
+    await expect.poll(shift, { timeout: 4000 }).toBe(-1)
+    // The pointer leaves: back to the first.
+    await page.mouse.move(5, 5)
+    await expect.poll(shift, { timeout: 4000 }).toBe(0)
+    // The photo still opens the product.
+    await photo.click()
+    await expect(page).toHaveURL(new RegExp(`/product/${ID}`))
+  })
+})
