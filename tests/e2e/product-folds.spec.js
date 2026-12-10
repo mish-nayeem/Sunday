@@ -85,3 +85,24 @@ test('admin: add an own fold, move it to the top, save', async ({ page }) => {
     { kind: 'sizing', title: 'Sizing', body: '' },
   ])
 })
+
+test('printed on the paper: ink text, photos pressed in with a dot screen, the press texture on top that never blocks a tap', async ({ page }) => {
+  await mock(page, base)
+  await page.goto(`/product/${ID}`)
+  const root = page.locator('.paper-site')
+  await expect(root).toHaveCSS('color', 'rgb(30, 27, 23)')
+  // The texture layer: over everything, never in the way.
+  const layer = await root.evaluate((el) => {
+    const s = getComputedStyle(el, '::after')
+    return { content: s.content, position: s.position, events: s.pointerEvents, bg: s.backgroundImage.slice(0, 30) }
+  })
+  expect(layer).toEqual({ content: '""', position: 'fixed', events: 'none', bg: 'url("data:image/svg+xml,%3Csvg' })
+  // A photo: multiplied into the paper, through the dot screen.
+  const photo = page.locator('main img').first()
+  await expect(photo).toBeVisible()
+  const look = await photo.evaluate((el) => { const s = getComputedStyle(el); return { blend: s.mixBlendMode, mask: (s.maskImage || s.webkitMaskImage).startsWith('radial-gradient'), filter: s.filter.includes('sepia') } })
+  expect(look).toEqual({ blend: 'multiply', mask: true, filter: true })
+  // Taps go through the texture: a fold still opens.
+  await page.getByRole('button', { name: 'Product details' }).click()
+  await expect(page.getByRole('button', { name: 'Product details' })).toHaveAttribute('aria-expanded', 'true')
+})
