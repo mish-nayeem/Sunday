@@ -106,3 +106,14 @@ test('the newsletter field is a box with a light black border, its hint a soft d
   await page.locator('#footer-email').focus()
   await expect(form).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0.5)')
 })
+
+test('Threads shows its own looped mark, the size of the other icons', async ({ page }) => {
+  await mock(page, null)
+  await page.goto('/about')
+  const threads = page.locator('footer [data-social="threads"]').first()
+  await expect(threads.locator('[data-threads-mark] path')).toHaveCount(1)
+  await expect(threads.locator('circle')).toHaveCount(0)
+  const t = await threads.locator('svg').boundingBox()
+  const f = await page.locator('footer [data-social="facebook"] svg').first().boundingBox()
+  expect(Math.round(t.width)).toBe(Math.round(f.width))
+})

@@ -299,7 +299,7 @@ export default function Shop() {
                 <X size={20} strokeWidth={1.5} />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto px-5 py-6 space-y-8">
+            <div className="flex-1 overflow-y-auto px-5 py-6 space-y-8" data-lenis-prevent>
               <fieldset>
                 <legend className="text-[12px] text-graphite mb-3">Availability</legend>
                 <label className="flex items-center gap-3 text-[14px] cursor-pointer">

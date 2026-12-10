@@ -5,6 +5,7 @@ import { formatPrice } from '@/lib/catalog';
 import { ProductHeader, ProductDisclosures, useBuyPanel } from '@/components/products/ProductPanels';
 import { useLiveSales, withSale } from '@/lib/pricing';
 import Lightbox from '@/components/products/Lightbox';
+import { scrollToTarget } from '@/lib/smoothScroll';
 
 const WIDE = '(min-width: 1024px)';
 
@@ -74,7 +75,7 @@ export default function LookView({ look, items: rawItems, drop }) {
   }, [look.id, items.length]);
 
   const jumpTo = (i) => {
-    blocks.current.get(i)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    scrollToTarget(blocks.current.get(i), { block: 'center' });
   };
 
   // The piece described on the left and bought on the right: the one in

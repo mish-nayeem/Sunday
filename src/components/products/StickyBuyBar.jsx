@@ -79,7 +79,7 @@ export default function StickyBuyBar({ product, buy, inline = false, away = fals
   const chevron = (which) => (open === which ? <ChevronUp size={14} strokeWidth={1.5} /> : <ChevronDown size={14} strokeWidth={1.5} />);
 
   const sizeList = (
-    <ul className="max-h-[50vh] overflow-y-auto">
+    <ul className="max-h-[50vh] overflow-y-auto" data-lenis-prevent>
       {sizes.map((s) => {
         const ok = isSizeAvailable(product, s);
         const on = buy.size === s || buy.waitSize === s;
@@ -166,7 +166,7 @@ export default function StickyBuyBar({ product, buy, inline = false, away = fals
       {hasColours && (
         <div className="relative mb-2">
           {open === 'colour' && (
-            <div className="absolute bottom-full left-0 right-0 mb-1 bg-white border border-rule shadow-lg max-h-[50vh] overflow-y-auto">
+            <div className="absolute bottom-full left-0 right-0 mb-1 bg-white border border-rule shadow-lg max-h-[50vh] overflow-y-auto" data-lenis-prevent>
               {groupColours.length > 0
                 ? groupColours.map((c) => (
                   <Link

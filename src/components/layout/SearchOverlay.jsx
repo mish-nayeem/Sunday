@@ -85,7 +85,7 @@ export default function SearchOverlay({ open, onClose }) {
       <div className="absolute inset-0 bg-black/30 search-fade" onClick={onClose} />
       {/* A box in the middle, under the header, with a gap all round and a
           fine border, like the bag; it drops in and fades up when opened. */}
-      <div className="search-drop relative mx-auto mt-14 md:mt-16 w-[calc(100%-1.5rem)] max-w-[760px] bg-white border border-rule shadow-lg max-h-[calc(100dvh-5rem)] overflow-y-auto" data-search-box>
+      <div className="search-drop relative mx-auto mt-14 md:mt-16 w-[calc(100%-1.5rem)] max-w-[760px] bg-white border border-rule shadow-lg max-h-[calc(100dvh-5rem)] overflow-y-auto" data-search-box data-lenis-prevent>
         <form onSubmit={submit} className="h-14 px-4 md:px-6 flex items-center gap-4 border-b border-rule">
           <input
             ref={inputRef}

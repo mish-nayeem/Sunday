@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabaseClient';
 import { imgUrl } from '@/lib/storage';
 import { CATEGORY_LABELS, SIZE_ORDER, formatPrice, isSizeAvailable } from '@/lib/catalog';
 import { useLiveSales, withSale } from '@/lib/pricing';
+import { scrollToTarget } from '@/lib/smoothScroll';
 import {
   DEFAULT_PORTAL, EXCHANGE_FEE, EXCHANGE_REASONS, REFUND_REASONS, REFUND_WRONG_SIZE,
   exchangeIsFree, fetchPortal, findOrder, sendRequest,
@@ -439,7 +440,7 @@ export default function ReturnPortal() {
     if (err) return setError(err);
     setRecent(writeRecent(readRecent().map((r) => (sameOrder(r.orderId, orderId.trim()) ? { ...r, sent: true, at: Date.now() } : r))));
     setSent({ id, kind, diff: priceDiff, fee: parcelFee, bkash: needsBkash ? bkash : '' });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollToTarget(0);
   }
 
   const open = order?.open_request;

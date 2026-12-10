@@ -84,6 +84,7 @@ export default function Lightbox({ images, start = 0, alt = '', onClose }) {
 
       <div
         ref={box}
+        data-lenis-prevent
         className={`relative flex-1 overflow-auto hide-scrollbar ${zoomed ? 'cursor-zoom-out' : 'cursor-zoom-in'}`}
         onClick={toggleZoom}
         onPointerMove={onMove}

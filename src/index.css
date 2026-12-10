@@ -105,7 +105,9 @@
   }
 }
 
-html {
+/* The browser's own smooth scrolling only where Lenis isn't running (the
+   admin, or less motion asked for): with it, the two would fight. */
+html:not(.lenis) {
   scroll-behavior: smooth;
 }
 
@@ -154,9 +156,11 @@ html, body {
   to { opacity: 1; transform: none; }
 }
 .search-drop { animation: search-drop 0.28s cubic-bezier(0.2, 0.7, 0.2, 1); }
+/* A small list opening under its button (the product page's sizes). */
+.menu-drop { animation: search-drop 0.22s cubic-bezier(0.22, 1, 0.36, 1); transform-origin: top; }
 .search-fade { animation: page-in 0.28s ease-out; }
 @media (prefers-reduced-motion: reduce) {
-  .search-drop, .search-fade { animation: none; }
+  .search-drop, .search-fade, .menu-drop { animation: none; }
 }
 
 /* The Size guide popup: warm orange-tinted paper, a fine grain over it and
@@ -224,3 +228,34 @@ html, body {
    site-wide outline drawn 2px outside them (it read as a second border). */
 .paper-site input:focus-visible,
 .paper-site textarea:focus-visible { outline: none; }
+
+/* Smooth, quiet interactions across the shop: links, buttons, fields and
+   choices change colour, border and fade softly instead of snapping, and a
+   pressed button dims for a moment. Written with :where() so it weighs
+   nothing — any element's own transition (Tailwind's transition-…) wins. */
+:where(.paper-site) :where(a, button, [role="button"], [role="option"], [role="tab"], input, select, textarea, label, summary) {
+  transition-property: color, background-color, border-color, text-decoration-color, opacity, box-shadow;
+  transition-duration: 0.3s;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+:where(.paper-site) :where(button, [role="button"]):where(:active:not(:disabled)) { opacity: 0.72; transition-duration: 0.08s; }
+
+/* A product page fold (ProductPanels' Disclosure): its height eases open
+   and shut; shut, it can't be read, tapped or tabbed to. */
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows 0.42s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.42s;
+}
+.fold.open {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition: grid-template-rows 0.42s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
+}
+.fold-in { min-height: 0; overflow: hidden; }
+.fold .fold-in > * { opacity: 0; transform: translateY(-4px); transition: opacity 0.3s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
+.fold.open .fold-in > * { opacity: 1; transform: none; transition-delay: 0.06s; }
+@media (prefers-reduced-motion: reduce) {
+  .fold, .fold.open, .fold .fold-in > * { transition: none; }
+}
