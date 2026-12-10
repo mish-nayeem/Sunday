@@ -55,11 +55,11 @@ export default function CartDrawer() {
       {...(!open && { inert: '' })}
     >
       <div
-        className={`absolute inset-0 bg-black/10 transition-opacity duration-300 ${open ? 'opacity-100' : 'opacity-0'}`}
+        className={`absolute inset-0 bg-black/10 transition-opacity duration-500 ${open ? 'opacity-100' : 'opacity-0'}`}
         onClick={closeCartDrawer}
       />
       <aside
-        className={`absolute right-3 top-14 md:top-16 w-[calc(100%-1.5rem)] max-w-[380px] max-h-[calc(100dvh-5rem)] bg-white border border-rule shadow-lg flex flex-col transition-all duration-300 ease-out ${
+        className={`absolute right-3 top-14 md:top-16 w-[calc(100%-1.5rem)] max-w-[380px] max-h-[calc(100dvh-5rem)] bg-white border border-rule shadow-lg flex flex-col transition-all duration-500 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] ${
           open ? 'translate-x-0 opacity-100' : 'translate-x-[calc(100%+1rem)] opacity-0'
         }`}
       >
@@ -79,7 +79,7 @@ export default function CartDrawer() {
           </div>
         ) : (
           <>
-            <ul className="flex-1 min-h-0 overflow-y-auto px-4 divide-y divide-rule">
+            <ul className="flex-1 min-h-0 overflow-y-auto px-4 divide-y divide-rule" data-lenis-prevent>
               {cart.map((item) => {
                 const key = `${item.productId}-${item.size}`;
                 const product = catalog.get(item.productId);

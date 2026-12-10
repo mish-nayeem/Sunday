@@ -15,6 +15,7 @@ import StickyBuyBar from '@/components/products/StickyBuyBar';
 import AddedSheet from '@/components/products/AddedSheet';
 import { useLiveSales, withSale } from '@/lib/pricing';
 import { jsonLd } from '@/lib/jsonLd';
+import { jumpToTop } from '@/lib/smoothScroll';
 
 // Three scrolling columns need room; below this the page stacks.
 const WIDE = '(min-width: 1024px)';
@@ -60,12 +61,20 @@ export default function ProductDetail() {
   // scrolled past), the floating bar at the bottom slides away.
   const inlineBuy = useRef(null);
   const [inlineSeen, setInlineSeen] = useState(false);
+  // Read straight off the page on every scroll (once a frame): its top above
+  // the bottom of the screen means on screen or scrolled past. An observer
+  // missed a jump from past it straight back above it (Back to the top, a
+  // fast glide), leaving the floating bar away.
   useEffect(() => {
     const el = inlineBuy.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
-    const io = new IntersectionObserver(([e]) => setInlineSeen(e.isIntersecting || e.boundingClientRect.top < 0));
-    io.observe(el);
-    return () => io.disconnect();
+    if (!el) return undefined;
+    let frame = 0;
+    const check = () => { frame = 0; setInlineSeen(el.getBoundingClientRect().top < window.innerHeight); };
+    const soon = () => { if (!frame) frame = requestAnimationFrame(check); };
+    check();
+    window.addEventListener('scroll', soon, { passive: true });
+    window.addEventListener('resize', soon);
+    return () => { cancelAnimationFrame(frame); window.removeEventListener('scroll', soon); window.removeEventListener('resize', soon); };
   }, [loading, raw, wide]);
   // On a phone (and tablet) Add to bag shows "Item added to cart" rising from
   // the bottom; on a wide screen the bag opens as before.
@@ -133,7 +142,7 @@ export default function ProductDetail() {
       }
     };
     load();
-    window.scrollTo(0, 0);
+    jumpToTop();
     return () => { cancelled = true; };
   }, [id]);
 
@@ -217,14 +226,14 @@ export default function ProductDetail() {
         <div className="grid grid-cols-[minmax(240px,1fr)_minmax(260px,min(440px,calc((100vh-4rem)*0.6)))_minmax(240px,1fr)] gap-16 xl:gap-28 px-6 h-[calc(100vh-4rem)]">
           {/* The name, price and folds, and the buying side, sit level with
               the middle of the photo, in Neue Montreal. */}
-          <div className="h-full overflow-y-auto hide-scrollbar py-6 flex font-heading">
+          <div data-lenis-prevent className="h-full overflow-y-auto hide-scrollbar py-6 flex font-heading">
             <div className="w-full max-w-[300px] my-auto">
               {header}
               {disclosures}
               {shopTheLook}
             </div>
           </div>
-          <div className="h-full overflow-y-auto hide-scrollbar py-6 space-y-3">
+          <div data-lenis-prevent className="h-full overflow-y-auto hide-scrollbar py-6 space-y-3">
             {(images.length ? images : [null]).map((img, i) => (
               <div key={i} className="aspect-[4/5] bg-stone">
                 {img && (
@@ -243,7 +252,7 @@ export default function ProductDetail() {
               </div>
             ))}
           </div>
-          <div className="h-full overflow-y-auto hide-scrollbar py-6 flex font-heading">
+          <div data-lenis-prevent className="h-full overflow-y-auto hide-scrollbar py-6 flex font-heading">
             <div className="w-full max-w-[260px] ml-auto my-auto">
               {buy.panel}
             </div>

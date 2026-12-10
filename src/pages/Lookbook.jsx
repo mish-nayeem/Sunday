@@ -7,6 +7,7 @@ import { useMenus, dropLink, lookbookLink } from '@/lib/menus';
 import LookView from '@/components/lookbook/LookView';
 import ProductCard from '@/components/products/ProductCard';
 import usePageMeta from '@/lib/pageMeta';
+import { scrollToTarget } from '@/lib/smoothScroll';
 
 // A drop's lookbook (EXPLORE in the side menu): the photos uploaded in
 // Admin → Lookbook. Tapping a photo opens it as a shoppable look (LookView):
@@ -76,7 +77,7 @@ export default function Lookbook() {
   }, [drop, wantProducts]);
 
   useEffect(() => {
-    if (lookId) window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (lookId) scrollToTarget(0);
   }, [lookId]);
 
   const showLook = (id) => {

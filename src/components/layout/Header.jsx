@@ -43,7 +43,7 @@ function AccountMenu({ className }) {
         <div className="absolute inset-0" onClick={() => setOpen(false)} />
         <div
           role="menu"
-          className={`absolute right-3 top-14 md:top-16 w-60 bg-white text-ink border border-rule shadow-lg text-[13px] transition-all duration-300 ease-out ${open ? 'translate-x-0 opacity-100' : 'translate-x-[calc(100%+1rem)] opacity-0'}`}
+          className={`absolute right-3 top-14 md:top-16 w-60 bg-white text-ink border border-rule shadow-lg text-[13px] transition-all duration-500 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] ${open ? 'translate-x-0 opacity-100' : 'translate-x-[calc(100%+1rem)] opacity-0'}`}
         >
           <p className="px-4 pt-3 pb-2.5 border-b border-rule">
             <span className="block text-[11px] uppercase tracking-[0.14em] text-graphite">Signed in as</span>
@@ -188,7 +188,7 @@ export default function Header() {
         aria-hidden={!menuOpen}
       >
         <div
-          className={`absolute inset-0 bg-black/10 transition-opacity duration-300 ${menuOpen ? 'opacity-100' : 'opacity-0'}`}
+          className={`absolute inset-0 bg-black/10 transition-opacity duration-500 ${menuOpen ? 'opacity-100' : 'opacity-0'}`}
           onClick={() => setMenuOpen(false)}
         />
         <aside
@@ -199,7 +199,7 @@ export default function Header() {
           // Opens the way the bag does, from its own side: a box under the
           // header with a gap all round and a fine border, sliding in and
           // fading up together.
-          className={`absolute left-3 top-14 md:top-16 max-h-[calc(100dvh-5rem)] w-2/3 min-w-[240px] max-w-[450px] bg-[#F6F1E7] text-ink border border-rule shadow-lg flex flex-col overflow-hidden transition-all duration-300 ease-out ${menuOpen ? 'translate-x-0 opacity-100' : '-translate-x-[calc(100%+1rem)] opacity-0'}`}
+          className={`absolute left-3 top-14 md:top-16 max-h-[calc(100dvh-5rem)] w-2/3 min-w-[240px] max-w-[450px] bg-[#F6F1E7] text-ink border border-rule shadow-lg flex flex-col overflow-hidden transition-all duration-500 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] ${menuOpen ? 'translate-x-0 opacity-100' : '-translate-x-[calc(100%+1rem)] opacity-0'}`}
         >
           <div className="relative grid grid-cols-[1fr_1fr_auto] h-16 shrink-0" role="tablist">
             {[['shop', 'Shop'], ['explore', 'Media']].map(([key, label]) => (
@@ -221,68 +221,81 @@ export default function Header() {
             </button>
           </div>
 
-          <nav className="relative min-h-0 overflow-y-auto px-5 py-7" aria-label={menuTab === 'shop' ? 'Shop' : 'Media'}>
-            <ul
-              className="space-y-[18px] text-[11px] uppercase tracking-[0.12em]"
-              // EXPLORE's links sit under the EXPLORE tab, the way SHOP's sit under SHOP.
-              style={menuTab === 'explore' ? { paddingLeft: 'calc((100% - 16px) / 2)' } : undefined}
-            >
-              {/* SHOP: its rows, Shop by collection and the Wishlist / Track /
-                  Returns links, all in one list in the order set in Admin →
-                  Side menu → SHOP TAB. */}
-              {menuTab === 'shop' && shopList.map((k) => {
-                if (k === 'shopByCollection') {
-                  if (!extraOn(opts, k) || drops.length === 0) return null;
-                  // The drops, each opening its products in the shop. Opens
-                  // on hover with a mouse, on tap on a phone.
+          <nav data-lenis-prevent className="relative min-h-0 overflow-y-auto px-5 py-7" aria-label={menuTab === 'shop' ? 'Shop' : 'Media'}>
+            {/* Both tabs' lists sit in the same place, one over the other, and
+                only the open one shows: the box is always as tall as the
+                longer list, so switching tabs never changes its size. */}
+            <div className="grid">
+              <ul
+                className={`[grid-area:1/1] space-y-[18px] text-[11px] uppercase tracking-[0.12em] ${menuTab === 'shop' ? '' : 'invisible'}`}
+                aria-hidden={menuTab !== 'shop'}
+                data-menu-list="shop"
+              >
+                {/* SHOP: its rows, Shop by collection and the Wishlist / Track /
+                    Returns links, all in one list in the order set in Admin →
+                    Side menu → SHOP TAB. */}
+                {shopList.map((k) => {
+                  if (k === 'shopByCollection') {
+                    if (!extraOn(opts, k) || drops.length === 0) return null;
+                    // The drops, each opening its products in the shop. Opens
+                    // on hover with a mouse, on tap on a phone.
+                    return (
+                      <li key={k} onMouseEnter={() => setCollectionsOpen(true)} onMouseLeave={() => setCollectionsOpen(false)}>
+                        <button
+                          type="button"
+                          // With a mouse, hover already opened it; a tap toggles it.
+                          onClick={() => { if (!window.matchMedia('(hover: hover)').matches) setCollectionsOpen((v) => !v); }}
+                          aria-expanded={collectionsOpen}
+                          className="uppercase tracking-[0.12em] text-graphite hover:text-ink"
+                        >
+                          Shop by collection <span aria-hidden="true">{collectionsOpen ? '−' : '+'}</span>
+                        </button>
+                        {collectionsOpen && (
+                          <ul className="mt-4 ml-3 pl-4 border-l border-burgundy/40 space-y-3">
+                            {drops.map((d) => (
+                              <li key={d.key}><Link to={dropLink(d.drop)} className="text-graphite hover:text-ink">{d.label}</Link></li>
+                            ))}
+                          </ul>
+                        )}
+                      </li>
+                    );
+                  }
+                  const extra = SHOP_EXTRAS.find((e) => e.key === k);
+                  if (extra) {
+                    if (!extraOn(opts, k)) return null;
+                    return <li key={k}><Link to={extra.to} className="text-graphite hover:text-ink">{extra.label}</Link></li>;
+                  }
+                  const item = shopByKey.get(k);
+                  if (!item) return null;
                   return (
-                    <li key={k} onMouseEnter={() => setCollectionsOpen(true)} onMouseLeave={() => setCollectionsOpen(false)}>
-                      <button
-                        type="button"
-                        // With a mouse, hover already opened it; a tap toggles it.
-                        onClick={() => { if (!window.matchMedia('(hover: hover)').matches) setCollectionsOpen((v) => !v); }}
-                        aria-expanded={collectionsOpen}
-                        className="uppercase tracking-[0.12em] text-graphite hover:text-ink"
-                      >
-                        Shop by collection <span aria-hidden="true">{collectionsOpen ? '−' : '+'}</span>
-                      </button>
-                      {collectionsOpen && (
-                        <ul className="mt-4 ml-3 pl-4 border-l border-burgundy/40 space-y-3">
-                          {drops.map((d) => (
-                            <li key={d.key}><Link to={dropLink(d.drop)} className="text-graphite hover:text-ink">{d.label}</Link></li>
-                          ))}
-                        </ul>
-                      )}
+                    <li key={item.key}>
+                      {/^https?:/.test(item.to)
+                        ? <a href={item.to} target="_blank" rel="noreferrer" className="text-graphite hover:text-ink">{item.label}</a>
+                        : <Link to={item.to} className="text-graphite hover:text-ink">{item.label}</Link>}
                     </li>
                   );
-                }
-                const extra = SHOP_EXTRAS.find((e) => e.key === k);
-                if (extra) {
-                  if (!extraOn(opts, k)) return null;
-                  return <li key={k}><Link to={extra.to} className="text-graphite hover:text-ink">{extra.label}</Link></li>;
-                }
-                const item = shopByKey.get(k);
-                if (!item) return null;
-                return (
+                })}
+              </ul>
+              <ul
+                className={`[grid-area:1/1] space-y-[18px] text-[11px] uppercase tracking-[0.12em] ${menuTab === 'explore' ? '' : 'invisible'}`}
+                // MEDIA's links sit under the MEDIA tab, the way SHOP's sit under SHOP.
+                style={{ paddingLeft: 'calc((100% - 16px) / 2)' }}
+                aria-hidden={menuTab !== 'explore'}
+                data-menu-list="explore"
+              >
+                {/* EXPLORE: the rows set in Admin → Side menu. */}
+                {exploreItems.map((item) => (
                   <li key={item.key}>
                     {/^https?:/.test(item.to)
                       ? <a href={item.to} target="_blank" rel="noreferrer" className="text-graphite hover:text-ink">{item.label}</a>
                       : <Link to={item.to} className="text-graphite hover:text-ink">{item.label}</Link>}
                   </li>
-                );
-              })}
-              {/* EXPLORE: the rows set in Admin → Side menu. */}
-              {menuTab === 'explore' && exploreItems.map((item) => (
-                <li key={item.key}>
-                  {/^https?:/.test(item.to)
-                    ? <a href={item.to} target="_blank" rel="noreferrer" className="text-graphite hover:text-ink">{item.label}</a>
-                    : <Link to={item.to} className="text-graphite hover:text-ink">{item.label}</Link>}
-                </li>
-              ))}
-              {menuTab === 'explore' && exploreItems.length === 0 && (
-                <li className="normal-case tracking-normal text-[13px] text-graphite">New lookbooks will show here.</li>
-              )}
-            </ul>
+                ))}
+                {exploreItems.length === 0 && (
+                  <li className="normal-case tracking-normal text-[13px] text-graphite">New lookbooks will show here.</li>
+                )}
+              </ul>
+            </div>
 
           </nav>
         </aside>

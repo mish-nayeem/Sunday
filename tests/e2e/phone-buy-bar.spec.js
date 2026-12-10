@@ -69,7 +69,9 @@ test('the floating bar shows until the page\'s own one is reached, then slides a
   await expect(float).toHaveAttribute('aria-hidden', 'true')
   // Further down still: it stays away.
   await page.mouse.wheel(0, 2000)
-  await page.waitForTimeout(300)
+  // The wheel glides (smooth scrolling): wait for the page to come to rest.
+  let last = -1
+  await expect.poll(async () => { const y = await page.evaluate(() => window.scrollY); const still = y === last; last = y; return still }, { intervals: [250] }).toBe(true)
   await expect(float).toHaveAttribute('aria-hidden', 'true')
   // Back to the top: it returns.
   await page.evaluate(() => window.scrollTo(0, 0))

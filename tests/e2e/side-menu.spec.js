@@ -18,7 +18,7 @@ test('on a phone the menu is two thirds of the screen; a tap beside it closes it
   const box = await panel.boundingBox()
   expect(Math.round(box.width)).toBe(Math.round(width * 2 / 3))
   // As tall as its links: no empty space under the last one.
-  const last = panel.locator('nav > ul').last()
+  const last = panel.locator('[data-menu-list="shop"]')
   const lastBox = await last.boundingBox()
   expect(box.y + box.height - (lastBox.y + lastBox.height)).toBeLessThan(40)
   expect(box.height).toBeLessThan(page.viewportSize().height)

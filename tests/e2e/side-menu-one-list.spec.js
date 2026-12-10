@@ -102,7 +102,7 @@ test('the site\'s ☰: one list in the set order, no Admin / Sign out / Log in, 
   await page.goto('/')
   await page.getByRole('button', { name: 'Open menu' }).click()
   const panel = page.getByRole('dialog', { name: 'Menu' }).locator('aside')
-  const items = panel.locator('nav > ul > li')
+  const items = panel.locator('[data-menu-list="shop"] > li')
   await expect(items).toHaveText(['Track an order', 'All products', /Shop by collection/i, 'Shirt', 'Wishlist'], { ignoreCase: true })
   await expect(panel.getByText(/sign out|log in|^admin$/i)).toHaveCount(0)
   // A box with a gap all round, under the header, with a border, like the bag.
@@ -110,4 +110,19 @@ test('the site\'s ☰: one list in the set order, no Admin / Sign out / Log in, 
   const b = await panel.boundingBox()
   expect(b.y).toBeGreaterThanOrEqual(50)
   await expect(panel).toHaveCSS('border-top-width', '1px')
+})
+
+test('switching to MEDIA keeps the menu the same size, however short its list', async ({ page }) => {
+  await setup(page, { custom: { shop: true }, shopByCollection: true, links: { wishlist: true, track: true, returns: true } }, { admin: false })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Open menu' }).click()
+  const panel = page.getByRole('dialog', { name: 'Menu' }).locator('aside')
+  await expect.poll(async () => (await panel.boundingBox()).x).toBeGreaterThanOrEqual(10)
+  const shop = await panel.boundingBox()
+  await page.getByRole('tab', { name: 'Media' }).click()
+  await expect(page.locator('[data-menu-list="explore"]')).toBeVisible()
+  await expect(page.locator('[data-menu-list="shop"]')).toBeHidden()
+  const media = await panel.boundingBox()
+  expect(Math.round(media.height)).toBe(Math.round(shop.height))
+  expect(Math.round(media.width)).toBe(Math.round(shop.width))
 })

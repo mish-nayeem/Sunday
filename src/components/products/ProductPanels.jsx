@@ -99,7 +99,7 @@ function SizeDropdown({ product, size, waitSize, sizeError, onPick }) {
         </span>
       </button>
       {open && (
-        <ul role="listbox" aria-label="Size" className="absolute left-0 right-0 top-full z-20 bg-white border border-t-0 border-rule">
+        <ul role="listbox" aria-label="Size" className="menu-drop absolute left-0 right-0 top-full z-20 bg-white border border-t-0 border-rule">
           {product.sizes.map((s) => {
             const ok = isSizeAvailable(product, s);
             const on = s === size || s === waitSize;
@@ -138,7 +138,14 @@ function Disclosure({ title, children }) {
           <path d="M3 6l5 5 5-5" />
         </svg>
       </button>
-      {open && <div className="pb-4 text-[12px] leading-relaxed text-graphite whitespace-pre-line">{children}</div>}
+      {/* Opens and closes smoothly: the fold's height eases from nothing
+          to its full size (and back); hidden from screen readers and taps
+          while shut. */}
+      <div className={`fold ${open ? 'open' : ''}`} aria-hidden={!open} data-fold>
+        <div className="fold-in">
+          <div className="pb-4 text-[12px] leading-relaxed text-graphite whitespace-pre-line">{children}</div>
+        </div>
+      </div>
     </div>
   );
 }
