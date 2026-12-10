@@ -163,18 +163,17 @@ html, body {
   .search-drop, .search-fade, .menu-drop { animation: none; }
 }
 
-/* The Size guide popup: warm orange-tinted paper, a fine grain over it and
-   the edges a touch darker, like a printed card. */
+/* The Size guide popup: on the shop's paper, the same off-white with the
+   fine grain as the ☰ menu (--paper-tone / --paper-grain from .paper-site),
+   with a fine border and a soft shadow like the menu's box. */
 .size-guide-paper {
-  background-color: #f1d2aa;
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.27 0 0 0 0 0.12 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
-    radial-gradient(ellipse at center, rgba(255, 248, 236, 0.55) 0%, rgba(255, 248, 236, 0) 70%),
-    linear-gradient(180deg, #f4dcbc 0%, #ebc595 100%);
-  box-shadow: 0 18px 50px rgba(60, 35, 10, 0.25), inset 0 0 40px rgba(150, 90, 30, 0.12);
+  background-color: var(--paper-tone, #F7F3EC);
+  background-image: var(--paper-grain);
+  background-size: 220px 220px;
+  background-blend-mode: multiply;
+  border: 1px solid #E4E2DF;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
 }
-.size-guide-paper table tr { border-color: rgba(90, 55, 20, 0.18); }
-.size-guide-paper table thead tr { border-color: #2b1d10; }
 
 /* A select box as a plain rectangle everywhere: iPhone's Safari draws its
    own rounded, shaded box otherwise. The arrow is drawn here instead. */
@@ -212,6 +211,12 @@ html, body {
 .paper-site .bg-white,
 .paper-site .select-plain {
   background-color: var(--paper-tone);
+  background-image: var(--paper-grain);
+  background-size: 220px 220px;
+  background-blend-mode: multiply;
+}
+.paper-site .paper-grain {
+  /* Paper grain over an element's own colour (the ☰ menu and its tabs). */
   background-image: var(--paper-grain);
   background-size: 220px 220px;
   background-blend-mode: multiply;

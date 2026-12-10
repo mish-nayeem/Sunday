@@ -52,13 +52,16 @@ test('no folds set: the usual three', async ({ page }) => {
 
 test.describe('on a computer', () => {
   test.use({ viewport: { width: 1366, height: 768 }, isMobile: false, hasTouch: false })
-  test('the Size guide is on warm paper', async ({ page }) => {
+  test('the Size guide is on the shop\'s paper, like the ☰ menu', async ({ page }) => {
   await mock(page, base)
   await page.goto(`/product/${ID}`)
   await page.getByRole('button', { name: 'Size guide' }).filter({ visible: true }).first().click()
   const card = page.getByRole('dialog', { name: 'Size guide' }).locator('.size-guide-paper')
   await expect(card).toBeVisible()
-  await expect(card).toHaveCSS('background-color', 'rgb(241, 210, 170)')
+  await expect(card).toHaveCSS('background-color', 'rgb(247, 243, 236)')
+  await expect(card).toHaveCSS('background-image', /^url\("data:image\/svg\+xml/)
+  await expect(card).toHaveCSS('background-blend-mode', 'multiply')
+  if (process.env.SIZE_SHOT) await page.screenshot({ path: process.env.SIZE_SHOT })
   })
 })
 

@@ -199,9 +199,9 @@ export default function Header() {
           // Opens the way the bag does, from its own side: a box under the
           // header with a gap all round and a fine border, sliding in and
           // fading up together.
-          className={`absolute left-3 top-14 md:top-16 max-h-[calc(100dvh-5rem)] w-[calc(100%-2.5rem)] max-w-[450px] bg-[#F6F1E7] text-ink border border-rule shadow-lg flex flex-col overflow-hidden transition-all duration-500 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] ${menuOpen ? 'translate-x-0 opacity-100' : '-translate-x-[calc(100%+1rem)] opacity-0'}`}
+          className={`absolute left-3 top-14 md:top-16 max-h-[calc(100dvh-5rem)] w-[calc(100%-2.5rem)] max-w-[450px] bg-[#F7F3EC] paper-grain text-ink border border-rule shadow-lg flex flex-col overflow-hidden transition-all duration-500 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] ${menuOpen ? 'translate-x-0 opacity-100' : '-translate-x-[calc(100%+1rem)] opacity-0'}`}
         >
-          <div className="relative grid grid-cols-[1fr_1fr_auto] h-16 shrink-0" role="tablist">
+          <div className="relative grid grid-cols-[1fr_1fr_auto] h-16 shrink-0 bg-[#EFE8DC] paper-grain" role="tablist">
             {[['shop', 'Shop'], ['explore', 'Media']].map(([key, label]) => (
               <button
                 key={key}
@@ -211,12 +211,12 @@ export default function Header() {
                 onClick={() => setMenuTab(key)}
                 // The open tab in a dark cream, the other a pale one — unmistakably the one
                 // chosen; the other stays light.
-                className={`text-left px-5 text-[10px] font-semibold uppercase tracking-[0.12em] transition-colors ${menuTab === key ? 'bg-[#D6C3A3] text-ink' : 'bg-[#EFE8DC] text-graphite hover:text-ink'}`}
+                className={`text-left px-5 text-[10px] font-semibold uppercase tracking-[0.12em] transition-colors ${menuTab === key ? 'bg-[#D6C3A3] paper-grain text-ink' : 'text-graphite hover:text-ink'}`}
               >
                 {label}
               </button>
             ))}
-            <button type="button" onClick={() => setMenuOpen(false)} aria-label="Close menu" className="w-14 flex items-center justify-center bg-[#EFE8DC]">
+            <button type="button" onClick={() => setMenuOpen(false)} aria-label="Close menu" className="w-14 flex items-center justify-center">
               <X size={22} strokeWidth={1.25} />
             </button>
           </div>
