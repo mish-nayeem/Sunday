@@ -78,3 +78,15 @@ test('on a phone the shop\'s tab bar is small: 9.5px words, a filter icon, a low
   const bar = await filter.locator('..').boundingBox()
   expect(bar.height).toBeLessThanOrEqual(44)
 })
+
+test('a card shows the price on the line under the name, lined up with it on the left', async ({ page }) => {
+  await mock(page)
+  await page.setViewportSize({ width: 1366, height: 900 })
+  await page.goto('/shop')
+  const name = page.getByRole('heading', { name: 'Test Shirt' }).first()
+  const price = page.locator('[data-card-price]').first()
+  await expect(price).toHaveText(/1,500/)
+  const n = await name.boundingBox(); const p = await price.boundingBox()
+  expect(p.y).toBeGreaterThanOrEqual(n.y + n.height - 1)
+  expect(Math.abs(p.x - n.x)).toBeLessThan(2)
+})
