@@ -22,7 +22,8 @@ export default function Contact() {
 
   return (
     <div className="min-h-screen">
-      <div className="bg-mist py-16 md:py-20 px-5 md:px-10">
+      {/* The page's title on the paper itself, no band of its own colour. */}
+      <div className="py-16 md:py-20 px-5 md:px-10" data-page-head>
         <div className="max-w-2xl mx-auto text-center">
           <p className="text-[11px] tracking-[0.3em] uppercase text-sand mb-3">Get In Touch</p>
           <h1 className="text-3xl md:text-4xl font-light tracking-wide">Contact Us</h1>
