@@ -77,3 +77,12 @@
 .ee-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .ee-who .dmg-order { font-size: 12px; }
 .ee-what { white-space: normal; line-height: 1.4; }
+
+/* An order with nothing left to do: one summary line, Details for the log. */
+.ee-sum { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 12px; line-height: 1.5; color: var(--steel, #6b6b63); }
+.ee-more { flex: none; border: 0; background: none; padding: 0; font: inherit; font-size: 11.5px; color: var(--cobalt, #1d4fd8); text-decoration: underline; cursor: pointer; }
+.ee-sec > .ee-more { margin-top: 6px; }
+.ee-log .ee-tag { opacity: 0.75; }
+
+/* A piece already logged back: the button stays, faded, so it's plain it's done. */
+.ee-entry.ee-entered { opacity: 0.45; cursor: default; border-style: dashed; }

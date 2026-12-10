@@ -8,7 +8,10 @@ import './cash-book.css'
 // Products / Inventory → Cash in / out: the admin's own cash book, by hand.
 // Money in on a day — an amount, what it was (a Steadfast payout, a bKash
 // advance…), and the orders it was for, ticked. Money out — an amount and
-// what for (a salary…). Only a record: revenue is worked out as before.
+// what for (a salary…), and the orders it was for, if any (an exchange's
+// delivery charge we paid). Only a record: revenue is worked out as before.
+// No amounts are suggested: the admin types what actually came in or went
+// out (the rider's collection includes the courier's delivery charge).
 
 const taka = (n) => '৳ ' + Math.round(Number(n || 0)).toLocaleString()
 const todayKey = () => new Date().toLocaleDateString('en-CA')
@@ -38,13 +41,33 @@ export function cashDays(rows) {
   return [...m.values()].sort((a, b) => String(b.day).localeCompare(String(a.day)))
 }
 
+// Money-in entries an order needs: one, or two when an advance was paid and
+// there's more to collect (the advance, then the rest).
+export const moneyInsNeeded = (o) => ((Number(o.advance_amount) || 0) > 0 && toCollect(o) > 0 ? 2 : 1)
+
+// The orders to offer, newest first. Money in: delivered orders whose money
+// isn't all logged yet, and open orders with an advance not logged yet.
+// Money out: exchanges whose second parcel's delivery charge we paid, not
+// logged out yet. `all` offers every order (bar cancelled ones).
+export function cashSuggestions(orders, direction, { insFor, outFor, all = false }) {
+  const keep = (o) => {
+    if (o.status === 'cancelled') return false
+    if (all) return true
+    if (direction === 'out') return (Number(o.exchange_fee_unpaid) || 0) > 0 && !(outFor.get(o.id) > 0)
+    const logged = insFor.get(o.id) || 0
+    if (o.status === 'delivered') return logged < moneyInsNeeded(o)
+    return (Number(o.advance_amount) || 0) > 0 && logged === 0
+  }
+  return orders.filter(keep).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
+}
+
 const matches = (o, q) => {
   const t = q.trim().toLowerCase()
   if (!t) return true
   return [o.id, o.customer_name, o.customer_phone].some((v) => String(v || '').toLowerCase().includes(t))
 }
 
-function CashForm({ direction, day, orders, linked, onSaved, onClose }) {
+function CashForm({ direction, day, orders, insFor, outFor, onSaved, onClose }) {
   const [amount, setAmount] = useState('')
   const [description, setDescription] = useState('')
   const [picked, setPicked] = useState(() => new Set())
@@ -54,17 +77,18 @@ function CashForm({ direction, day, orders, linked, onSaved, onClose }) {
   const [error, setError] = useState('')
   const isIn = direction === 'in'
 
-  // Delivered orders whose money hasn't been logged in yet; all of them with
-  // the button.
-  const list = useMemo(() => {
-    if (!isIn) return []
-    return orders
-      .filter((o) => o.status !== 'cancelled' && (all || (o.status === 'delivered' && !linked.has(o.id))) && matches(o, q))
-      .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
-      .slice(0, 300)
-  }, [isIn, orders, linked, all, q])
+  const list = useMemo(
+    () => cashSuggestions(orders, direction, { insFor, outFor, all }).filter((o) => matches(o, q)).slice(0, 300),
+    [orders, direction, insFor, outFor, all, q],
+  )
   const chosen = orders.filter((o) => picked.has(o.id))
-  const expected = chosen.reduce((n, o) => n + toCollect(o), 0)
+  // What's already logged on an order, so it's clear why it's offered again.
+  const already = (o) => {
+    const n = (isIn ? insFor : outFor).get(o.id) || 0
+    if (!n) return ''
+    if (isIn && n === 1 && moneyInsNeeded(o) === 2) return ' · advance logged'
+    return isIn ? ' · money in already' : ' · money out already'
+  }
   const toggle = (id) => setPicked((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next })
 
   async function save() {
@@ -72,7 +96,7 @@ function CashForm({ direction, day, orders, linked, onSaved, onClose }) {
     if (!(n > 0)) { setError('Type the amount.'); return }
     setBusy(true)
     setError('')
-    const { error: e } = await addCash({ direction, amount: n, description, orderIds: isIn ? [...picked] : [], day })
+    const { error: e } = await addCash({ direction, amount: n, description, orderIds: [...picked], day })
     setBusy(false)
     if (e) { setError(e); return }
     onSaved?.()
@@ -95,47 +119,44 @@ function CashForm({ direction, day, orders, linked, onSaved, onClose }) {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             maxLength={500}
-            placeholder={isIn ? 'e.g. Steadfast payment, bKash advance' : 'e.g. Salary — Rahim, packaging, courier'}
+            placeholder={isIn ? 'e.g. Steadfast payment, bKash advance' : 'e.g. Exchange delivery charge, salary — Rahim, packaging'}
           />
         </label>
       </div>
 
-      {isIn && (
-        <>
-          <div className="ee-picker-tools mono">
-            <input className="ee-search" placeholder="Which orders? Search name, phone, order no." value={q} onChange={(e) => setQ(e.target.value)} />
-            <button type="button" className={`chip ee-older ${all ? 'on' : ''}`} aria-pressed={all} onClick={() => setAll((v) => !v)}>
-              {all ? '✓ ' : ''}Show all orders
-            </button>
+      <>
+        <div className="ee-picker-tools mono">
+          <input className="ee-search" placeholder="Which orders? Search name, phone, order no." value={q} onChange={(e) => setQ(e.target.value)} />
+          <button type="button" className={`chip ee-older ${all ? 'on' : ''}`} aria-pressed={all} onClick={() => setAll((v) => !v)}>
+            {all ? '✓ ' : ''}Show all orders
+          </button>
+        </div>
+        {list.length === 0 ? (
+          <div className="ab-empty mono">
+            {q ? 'No order matches.' : all ? 'No orders.' : isIn ? 'No delivered order left without money in. Show all orders to pick another.' : 'No exchange delivery charge left to log. Show all orders to pick another, or just save the amount.'}
           </div>
-          {list.length === 0 ? (
-            <div className="ab-empty mono">{q ? 'No order matches.' : all ? 'No orders.' : 'No delivered order left without money in. Show all orders to pick another.'}</div>
-          ) : (
-            <ul className="ee-pick-list" data-lenis-prevent>
-              {list.map((o) => (
-                <li key={o.id}>
-                  <button type="button" className={`ee-pick ${picked.has(o.id) ? 'on' : ''}`} aria-pressed={picked.has(o.id)} onClick={() => toggle(o.id)}>
-                    <span className="ee-tick" aria-hidden="true">{picked.has(o.id) ? '✓' : ''}</span>
-                    <span className="ee-pick-main">
-                      <b>{o.customer_name}</b>
-                      <span className="mono dim">{o.id} · {o.status} · {shortDay(o.created_at)}{linked.has(o.id) ? ' · money in already' : ''}</span>
-                    </span>
-                    <span className="mono ee-pick-n">{toCollect(o) ? taka(toCollect(o)) : 'paid'}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      )}
+        ) : (
+          <ul className="ee-pick-list" data-lenis-prevent>
+            {list.map((o) => (
+              <li key={o.id}>
+                <button type="button" className={`ee-pick ${picked.has(o.id) ? 'on' : ''}`} aria-pressed={picked.has(o.id)} onClick={() => toggle(o.id)}>
+                  <span className="ee-tick" aria-hidden="true">{picked.has(o.id) ? '✓' : ''}</span>
+                  <span className="ee-pick-main">
+                    <b>{o.customer_name}</b>
+                    <span className="mono dim">{o.id} · {o.status} · {shortDay(o.created_at)}{!isIn && (Number(o.exchange_fee_unpaid) || 0) > 0 ? ' · exchange delivery' : ''}{already(o)}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </>
 
       {error && <div className="cb-error mono">{error}</div>}
       <div className="ee-picker-foot mono">
-        {isIn
-          ? chosen.length
-            ? `${chosen.length} order${chosen.length === 1 ? '' : 's'} ticked · ${taka(expected)} to collect on them`
-            : 'Tick the orders this money is for (optional)'
-          : 'What was it spent on? Write it in the description.'}
+        {chosen.length
+          ? `${chosen.length} order${chosen.length === 1 ? '' : 's'} ticked · type the amount above`
+          : isIn ? 'Tick the orders this money is for (optional)' : 'Tick the orders it was for (optional)'}
         <button type="button" className={`cb-save ${direction}`} disabled={busy} onClick={save}>
           {busy ? 'Saving…' : `Save ${amount ? taka(amount) : ''}`}
         </button>
@@ -154,7 +175,14 @@ export default function CashBook({ rows, orders = [], error, onChanged, onOpenOr
   const ins = shown.filter((r) => r.direction === 'in')
   const outs = shown.filter((r) => r.direction === 'out')
   const sum = (list) => list.reduce((n, r) => n + (Number(r.amount) || 0), 0)
-  const linked = useMemo(() => new Set(rows.filter((r) => r.direction === 'in').flatMap((r) => r.order_ids || [])), [rows])
+  // How many money-in / money-out entries each order is on.
+  const countsFor = (dir) => {
+    const m = new Map()
+    for (const r of rows) if (r.direction === dir) for (const id of r.order_ids || []) m.set(id, (m.get(id) || 0) + 1)
+    return m
+  }
+  const insFor = useMemo(() => countsFor('in'), [rows])
+  const outFor = useMemo(() => countsFor('out'), [rows])
   const byId = useMemo(() => new Map(orders.map((o) => [o.id, o])), [orders])
   const days = useMemo(() => cashDays(rows.filter((r) => r.day >= shiftDay(todayKey(), -29))), [rows])
 
@@ -225,7 +253,8 @@ export default function CashBook({ rows, orders = [], error, onChanged, onOpenOr
           direction={form}
           day={day}
           orders={orders}
-          linked={linked}
+          insFor={insFor}
+          outFor={outFor}
           onClose={() => setForm(null)}
           onSaved={async () => { await onChanged?.(); setNote(form === 'in' ? 'Money in saved.' : 'Money out saved.'); setForm(null) }}
         />
@@ -241,7 +270,7 @@ export default function CashBook({ rows, orders = [], error, onChanged, onOpenOr
         {list(ins, 'No money in logged this day.')}
       </AdminBox>
 
-      <AdminBox wide title="MONEY OUT" tip="Money spent this day, as you typed it: the amount and what for.">
+      <AdminBox wide title="MONEY OUT" tip="Money spent this day, as you typed it: the amount, what for, and the orders it was for. Tap an order number to open it.">
         {list(outs, 'No money out logged this day.')}
       </AdminBox>
 

@@ -20,7 +20,7 @@ const ORDERS = [
 const now = new Date().toISOString()
 const today = new Date().toLocaleDateString('en-CA')
 
-async function setup(page, place, { moves = [], cash = [], stock = [] } = {}) {
+async function setup(page, place, { moves = [], cash = [], stock = [], orders = ORDERS } = {}) {
   const calls = []
   await page.addInitScript(([s, p]) => {
     localStorage.setItem('sb-example-auth-token', JSON.stringify(s))
@@ -32,7 +32,7 @@ async function setup(page, place, { moves = [], cash = [], stock = [] } = {}) {
     const one = (req.headers().accept || '').includes('vnd.pgrst.object')
     const json = (b) => route.fulfill({ contentType: 'application/json', body: JSON.stringify(b) })
     if (url.pathname === '/auth/v1/user') return json(user)
-    if (url.pathname === '/rest/v1/orders' && req.method() === 'GET') return json(one ? ORDERS[0] : ORDERS)
+    if (url.pathname === '/rest/v1/orders' && req.method() === 'GET') return json(one ? orders[0] : orders)
     if (url.pathname === '/rest/v1/products' && req.method() === 'GET') return json(one ? PRODUCT : [PRODUCT])
     if (url.pathname === '/rest/v1/manual_moves') return json(moves)
     if (url.pathname === '/rest/v1/cash_moves') return json(cash)
@@ -48,22 +48,75 @@ async function setup(page, place, { moves = [], cash = [], stock = [] } = {}) {
   return calls
 }
 
-test('in an order: Exit logs its pieces, ↩ Entry logs one back by order and line', async ({ page }) => {
+test('in an order: Exit logs its pieces; no ↩ Entry on a shipped order', async ({ page }) => {
   const calls = await setup(page, { tab: 'orders', ordersSub: 'list' })
   const crashes = []
   page.on('pageerror', (e) => crashes.push(e.message))
   await page.goto('/admin')
   await page.locator('.ocard-name', { hasText: 'Two Pieces' }).click()
   const sec = page.locator('.osheet .ee-sec')
+  // Not gone out yet, and nothing is coming back: no ↩ Entry.
+  await expect(sec.locator('.ee-item')).toHaveCount(0)
   await sec.getByRole('button', { name: /Exit · 2 pieces to courier/ }).click()
   await expect.poll(() => calls.length).toBe(1)
   expect(calls[0]).toEqual({ fn: 'admin_mark_exit', body: { p_order_id: 'SND-1000000001', p_day: null } })
-  await sec.locator('.ee-item', { hasText: '· L' }).getByRole('button', { name: '↩ Entry' }).click()
-  await sec.locator('.ee-ask').getByRole('button', { name: 'Partly delivered' }).click()
-  await expect.poll(() => calls.length).toBe(2)
-  expect(calls[1]).toEqual({ fn: 'admin_mark_entry', body: { p_order_id: 'SND-1000000001', p_line: 1, p_qty: 1, p_reason: 'partial', p_day: null } })
   expect(crashes).toEqual([])
 })
+
+test('in an order with nothing left to do: one ✓ Done line, Details opens the log', async ({ page }) => {
+  // The old M went out, the new L went out, the old M came back.
+  const SWAPPED = order('SND-1000000004', 'Swapped Size', 'delivered', [line({ name: 'Black Perfect Hoodie', size: 'L', exchanged_from: 'M' })])
+  const mv = (id, day, direction, size, reason) => ({ id, at: `2026-11-${day}T08:00:00Z`, direction, order_id: SWAPPED.order_id, order_line: 0, product_id: PID, product_name: 'Black Perfect Hoodie', size, qty: 1, price: 1000, reason })
+  const moves = [mv(1, 15, 'exit', 'M', 'courier'), mv(2, 16, 'exit', 'L', 'exchange'), mv(3, 21, 'entry', 'M', 'exchange')]
+  await setup(page, { tab: 'orders', ordersSub: 'list' }, { moves, orders: [SWAPPED] })
+  await page.goto('/admin')
+  await page.locator('.ocard-name', { hasText: 'Swapped Size' }).click()
+  const sec = page.locator('.osheet .ee-sec')
+  await expect(sec.locator('.ee-sum')).toHaveText(/✓ Done · Black Perfect… out 15 Nov → Black Perfect… out 16 Nov → Black Perfect… back 21 Nov/)
+  await expect(sec.locator('.ee-log')).toHaveCount(0)
+  await expect(sec.locator('.ee-item')).toHaveCount(0)
+
+  await sec.getByRole('button', { name: 'Details' }).click()
+  const rows = sec.locator('.ee-log li')
+  await expect(rows).toHaveCount(3)
+  await expect(rows.nth(0)).toContainText('↗ 15 Nov · Black Perfect Hoodie · M')
+  await expect(rows.nth(1)).toContainText('↗ 16 Nov · Black Perfect Hoodie · L (new)')
+  await expect(rows.nth(2)).toContainText('↙ 21 Nov · Black Perfect Hoodie · M (old)')
+  // The old piece is back: its Entry stays, faded, as ✓ Entered.
+  await expect(sec.locator('.ee-item')).toHaveCount(1)
+  await expect(sec.locator('.ee-item .ee-entered')).toHaveText('✓ Entered')
+  await expect(sec.locator('.ee-item .ee-entered')).toBeDisabled()
+  await expect(sec.locator('.ee-item').getByRole('button', { name: '↩ Entry' })).toHaveCount(0)
+  await expect(sec).not.toContainText('exchanged, was')
+  await sec.getByRole('button', { name: 'Hide' }).click()
+  await expect(sec.locator('.ee-sum')).toBeVisible()
+})
+
+for (const entered of [false, true]) {
+  test(`partly delivered: ↩ Entry only on the piece handed back${entered ? ', ✓ Entered once it is' : ''}`, async ({ page }) => {
+    const PART = order('SND-1000000002', 'Partly Kept', 'delivered', [line({ size: 'M' }), line({ size: 'L', rejected_qty: 1, reject_reason: 'size' })], { courier_status: 'partial_delivered' })
+    const mv = (id, l, direction, size, day, reason) => ({ id, at: `2026-11-${day}T08:00:00Z`, direction, order_id: PART.order_id, order_line: l, product_id: PID, product_name: 'Log Tee', size, qty: 1, price: 1000, reason })
+    const moves = [mv(1, 0, 'exit', 'M', 15, 'courier'), mv(2, 1, 'exit', 'L', 15, 'courier')]
+    if (entered) moves.push(mv(3, 1, 'entry', 'L', 21, 'partial'))
+    const calls = await setup(page, { tab: 'orders', ordersSub: 'list' }, { moves, orders: [PART] })
+    await page.goto('/admin')
+    await page.locator('.ocard-name', { hasText: 'Partly Kept' }).click()
+    const sec = page.locator('.osheet .ee-sec')
+    if (entered) await sec.getByRole('button', { name: 'Details' }).click()
+    // The kept M has no Entry at all; the handed-back L has it.
+    await expect(sec.locator('.ee-item')).toHaveCount(1)
+    await expect(sec.locator('.ee-item')).toContainText('· L')
+    if (entered) {
+      await expect(sec.locator('.ee-item .ee-entered')).toHaveText('✓ Entered')
+      await expect(sec.locator('.ee-item').getByRole('button', { name: '↩ Entry' })).toHaveCount(0)
+    } else {
+      await sec.locator('.ee-item').getByRole('button', { name: '↩ Entry' }).click()
+      await sec.locator('.ee-ask').getByRole('button', { name: 'Partly delivered' }).click()
+      await expect.poll(() => calls.length).toBe(1)
+      expect(calls[0]).toEqual({ fn: 'admin_mark_entry', body: { p_order_id: 'SND-1000000002', p_line: 1, p_qty: 1, p_reason: 'partial', p_day: null } })
+    }
+  })
+}
 
 test('Entry / Exit page: pickers, one line per order, EXITED on the card', async ({ page }) => {
   const moves = [0, 1].map((l) => ({ id: 10 + l, at: now, direction: 'exit', order_id: 'SND-1000000001', order_line: l, product_id: PID, product_name: 'Log Tee', size: l ? 'L' : 'M', qty: 1, price: 1000, reason: 'courier' }))
@@ -129,4 +182,42 @@ test('Cash in / out: money in with its orders', async ({ page }) => {
   await form.getByRole('button', { name: /Save/ }).click()
   await expect.poll(() => calls.length).toBe(1)
   expect(calls[0].body).toEqual({ p_direction: 'in', p_amount: 2000, p_description: 'Steadfast payment', p_order_ids: ['SND-1000000002'], p_day: today })
+})
+
+test('Cash in / out: no amounts suggested; an advance logged brings the order back once delivered', async ({ page }) => {
+  const orders = [
+    order('SND-1000000005', 'Paid Ahead', 'delivered', [line({ size: 'M' })], { advance_amount: 200 }),
+    order('SND-1000000006', 'Fresh One', 'delivered', [line({ size: 'L' })]),
+  ]
+  const cash = [{ id: 1, day: today, direction: 'in', amount: 200, description: 'bKash advance', order_ids: ['SND-1000000005'] }]
+  await setup(page, { tab: 'products', productsSub: 'cash' }, { cash, orders })
+  await page.goto('/admin')
+  await page.getByRole('button', { name: '+ Money in' }).click()
+  const form = page.locator('.cb-form')
+  await expect(form.locator('.ee-pick', { hasText: 'Paid Ahead' })).toContainText('advance logged')
+  // What comes in is typed: the rider's collection has the delivery charge in it.
+  await expect(form.locator('.ee-pick-list')).not.toContainText('৳')
+  await form.locator('.ee-pick', { hasText: 'Fresh One' }).click()
+  await expect(form.locator('.ee-picker-foot')).toContainText('1 order ticked · type the amount above')
+})
+
+test('Cash in / out: money out for an exchange delivery charge we paid', async ({ page }) => {
+  const orders = [
+    order('SND-1000000007', 'Swapped Size', 'delivered', [line({ size: 'L', exchanged_from: 'M' })], { exchange_fee_unpaid: 80 }),
+    order('SND-1000000008', 'Plain One', 'delivered', [line({ size: 'M' })]),
+  ]
+  const calls = await setup(page, { tab: 'products', productsSub: 'cash' }, { orders })
+  await page.goto('/admin')
+  await page.getByRole('button', { name: '− Money out' }).click()
+  const form = page.locator('.cb-form')
+  const picks = form.locator('.ee-pick')
+  await expect(picks).toHaveCount(1)
+  await expect(picks).toContainText('Swapped Size')
+  await expect(picks).toContainText('exchange delivery')
+  await picks.click()
+  await form.getByLabel('AMOUNT (৳)').fill('80')
+  await form.getByLabel('DESCRIPTION').fill('Exchange delivery')
+  await form.getByRole('button', { name: /Save/ }).click()
+  await expect.poll(() => calls.length).toBe(1)
+  expect(calls[0].body).toEqual({ p_direction: 'out', p_amount: 80, p_description: 'Exchange delivery', p_order_ids: ['SND-1000000007'], p_day: today })
 })
