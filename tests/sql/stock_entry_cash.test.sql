@@ -69,13 +69,16 @@ begin
   a := public.admin_add_cash('in', 3000, 'Steadfast payout', array[oid, oid]);
   if (select cardinality(order_ids) from cash_moves where id = a) <> 1 or (select amount from cash_moves where id = a) <> 3000 then raise exception 'cash in'; end if;
   perform public.admin_add_cash('out', 5000, 'Salary', '{}', (now() at time zone 'Asia/Dhaka')::date - 2);
+  -- Money out for an order (an exchange's delivery charge the shop paid).
+  a := public.admin_add_cash('out', 80, 'Exchange delivery', array[oid]);
+  if (select order_ids from cash_moves where id = a) <> array[oid] then raise exception 'money out lost its order'; end if;
   begin
     perform public.admin_add_cash('in', 10, 'x', array['SND-NOPE']);
     raise exception 'a missing order went through';
   exception when others then
     if sqlerrm !~ 'no longer exists' then raise; end if;
   end;
-  raise notice 'ok: cash in with its order once, cash out on an earlier day, a missing order refused';
+  raise notice 'ok: cash in with its order once, cash out on an earlier day and for an order, a missing order refused';
 end $$;
 
 -- 4. Visitors read none of it.

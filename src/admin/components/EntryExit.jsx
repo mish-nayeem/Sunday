@@ -15,6 +15,13 @@ const taka = (n) => '৳ ' + Math.round(Number(n || 0)).toLocaleString()
 const reasonLabel = (k) => (k === 'courier' ? 'To courier' : ENTRY_REASONS.find((r) => r.key === k)?.label || 'Other')
 // What a move says about itself: an exchange's new piece out, its old one back.
 const moveLabel = (x) => (x.reason === 'exchange' ? (x.direction === 'exit' ? 'Exchange · new piece' : 'Exchange · old piece') : x.direction === 'entry' ? reasonLabel(x.reason) : '')
+// The same, as the short tag on an order's own log line.
+const moveTag = (x) => (x.reason === 'exchange' ? (x.direction === 'exit' ? 'new' : 'old') : x.direction === 'entry' ? reasonLabel(x.reason).toLowerCase() : '')
+// A long product name cut to its first words, for the one-line summary.
+const shortName = (name, words = 2) => {
+  const w = String(name || '').trim().split(/\s+/)
+  return w.length > words ? `${w.slice(0, words).join(' ')}…` : w.join(' ')
+}
 
 // A move's day, in this browser's (Dhaka) time: 'YYYY-MM-DD'.
 export const dayKey = (iso) => new Date(iso).toLocaleDateString('en-CA')
@@ -45,9 +52,21 @@ export function dayTotals(moves) {
   return [...m.values()].sort((a, b) => b.day.localeCompare(a.day))
 }
 
+// How many of a line are due back: every piece of a returned parcel; an
+// exchange's old piece, pieces handed back at the door or refunded; and,
+// when nothing says which (an open order, or partly delivered with no
+// piece marked yet), the whole line.
+export function owedBack(order, it) {
+  if (order.status === 'returned') return lineQty(it)
+  const n = Math.max(it.exchanged_from ? 1 : 0, Number(it.rejected_qty) || 0, Number(it.returned_qty) || 0)
+  return n > 0 ? Math.min(n, lineQty(it)) : lineQty(it)
+}
+
 // Each piece of an order, with ↩ Entry: how many came back, and why.
 // run(fn) does the call and reports; it returns true when it went through.
-function EntryItems({ order, byItem, day, busy, run, only }) {
+// With `owed`, a piece whose due pieces are all logged back shows a faded
+// ✓ Entered instead of the button.
+function EntryItems({ order, byItem, day, busy, run, only, showWas = true, owed }) {
   const items = (order.order_items || []).filter((it) => !only || only(it))
   const [asking, setAsking] = useState(null) // order item id
   const [qty, setQty] = useState(1)
@@ -55,12 +74,12 @@ function EntryItems({ order, byItem, day, busy, run, only }) {
     <ul className="ee-items">
         {items.map((it) => {
           const back = byItem[it.key]?.back || 0
-          const canBack = lineQty(it) - back
+          const canBack = (owed ? owed(it) : lineQty(it)) - back
           return (
             <li key={it.key} className="ee-item">
               <span className="ee-item-name">
                 {it.product_name} <span className="mono dim">· {it.size} × {lineQty(it)}</span>
-                {it.exchanged_from && <span className="mono ee-was"> · exchanged, was {it.exchanged_from}</span>}
+                {showWas && it.exchanged_from && <span className="mono ee-was"> · exchanged, was {it.exchanged_from}</span>}
                 {back > 0 && <span className="mono ee-back"> · {back} back</span>}
               </span>
               {it.exchanged_from && canBack > 0 && (
@@ -68,6 +87,9 @@ function EntryItems({ order, byItem, day, busy, run, only }) {
                 <button type="button" className="ee-entry ee-old mono" disabled={busy} onClick={() => run(() => markEntry(order.id, it.id, 1, 'exchange', day))}>
                   ↩ Old {it.exchanged_from} back
                 </button>
+              )}
+              {owed && canBack <= 0 && (
+                <button type="button" className="ee-entry ee-entered mono" disabled title="Already logged back">✓ Entered</button>
               )}
               {canBack > 0 && (
                 <button type="button" className="ee-entry mono" disabled={busy} onClick={() => { setAsking(asking === it.id ? null : it.id); setQty(1) }}>
@@ -115,6 +137,17 @@ export function OrderEntryExit({ order, moves, onChanged, onError }) {
   const exchangeOut = items.some((it) => it.exchanged_from && lineLeftOut(it, byItem) > 0)
   const [day, setDay] = useState('')
   const [busy, setBusy] = useState(false)
+  const [open, setOpen] = useState(false)
+  const log = useMemo(() => [...mine].sort((a, b) => String(a.at).localeCompare(String(b.at))), [mine])
+  // Nothing left to do: every piece out, and every piece that was to come
+  // back (an exchange's old one, one handed back or returned) logged back.
+  // ↩ Entry only on a piece that is to come back (returned, exchanged, partly
+  // delivered, handed back at the door) — not one the customer kept, and
+  // not before it has gone out (↗ Exit).
+  const wentOut = (it) => (byItem[it.key]?.out || 0) + (byItem[it.key]?.outEx || 0) > 0
+  const comesBack = (it) => backLines(order).includes(it) && wentOut(it)
+  const done = log.length > 0 && leftOut === 0 && !order.partial_check
+    && backLines(order).every((it) => (byItem[it.key]?.back || 0) >= owedBack(order, it))
 
   const run = async (fn) => {
     setBusy(true)
@@ -123,6 +156,22 @@ export function OrderEntryExit({ order, moves, onChanged, onError }) {
     if (error) onError?.(error)
     else onChanged?.()
     return !error
+  }
+
+  if (done && !open) {
+    // One line: what went out and came back, in order. Details for the rest.
+    const steps = log.length <= 3
+      ? log.map((x) => `${shortName(x.product_name)} ${x.direction === 'exit' ? 'out' : 'back'} ${shortDay(x.at)}`).join(' → ')
+      : `${log.filter((x) => x.direction === 'exit').length} out · ${log.filter((x) => x.direction === 'entry').length} back · last ${shortDay(log[log.length - 1].at)}`
+    return (
+      <section className="osec ee-sec">
+        <div className="osec-label mono">ENTRY / EXIT</div>
+        <div className="ee-sum mono">
+          <span><span className="ee-done">✓ Done</span> · {steps}</span>
+          <button type="button" className="ee-more" onClick={() => setOpen(true)}>Details</button>
+        </div>
+      </section>
+    )
   }
 
   return (
@@ -152,18 +201,25 @@ export function OrderEntryExit({ order, moves, onChanged, onError }) {
         </label>
       </div>
 
-      <EntryItems order={order} byItem={byItem} day={day} busy={busy} run={run} />
+      {/* Only the pieces that can still come back; the Items box above
+          already says what each one was exchanged from. */}
+      <EntryItems order={order} byItem={byItem} day={day} busy={busy} run={run} showWas={false} only={comesBack} owed={(it) => owedBack(order, it)} />
 
-      {mine.length > 0 && (
+      {log.length > 0 && (
+        // ↗ out, ↙ back — one line each, the date first.
         <ul className="ee-log mono">
-          {[...mine].sort((a, b) => String(a.at).localeCompare(String(b.at))).map((x) => (
+          {log.map((x) => (
             <li key={x.id} className={x.direction}>
-              <span>{x.direction === 'exit' ? '↗ Exit' : '↩ Entry'} · {shortDay(x.at)} · {x.product_name} {x.size} × {x.qty}{moveLabel(x) ? ` · ${moveLabel(x)}` : ''}</span>
+              <span>
+                <b>{x.direction === 'exit' ? '↗' : '↙'}</b> {shortDay(x.at)} · {x.product_name} · {x.size}{x.qty > 1 ? ` ×${x.qty}` : ''}
+                {moveTag(x) && <span className="ee-tag"> ({moveTag(x)})</span>}
+              </span>
               <button type="button" className="oitem-recv undo" disabled={busy} title="Logged by mistake — remove" aria-label="Remove this line" onClick={() => run(() => undoMove(x.id))}>↺</button>
             </li>
           ))}
         </ul>
       )}
+      {done && <button type="button" className="ee-more mono" onClick={() => setOpen(false)}>Hide</button>}
     </section>
   )
 }
