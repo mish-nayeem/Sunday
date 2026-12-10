@@ -212,3 +212,60 @@ html, body {
    site-wide outline drawn 2px outside them (it read as a second border). */
 .paper-site input:focus-visible,
 .paper-site textarea:focus-visible { outline: none; }
+
+/* Printed on the paper, like a newspaper: everything on the storefront
+   (.paper-site) reads as ink pressed into the sheet rather than pixels on
+   a screen.
+   - Ink, not screen black: a warm near-black for text, rules and black
+     buttons; each letter spreads a hair into the paper.
+   - Photos printed on the paper: their white takes the paper's tone (ink
+     only darkens, never covers the sheet), with a touch less colour, a
+     touch warmer, and blacks a little short of pure black, like press ink,
+     through a fine dot screen like a newspaper photo's.
+   - Over the whole page, the paper's own fine texture coming through the
+     ink, and the odd tiny fleck where the ink didn't take. One fixed layer
+     that can't be touched or clicked, made of plain see-through dots (no
+     blending), so scrolling stays as smooth as before.
+   The admin keeps its own look. */
+.paper-site {
+  --ink: #1e1b17;
+  --print-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.25' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.98 0 0 0 0 0.95 0.9 0 0 0 -0.47'/%3E%3C/filter%3E%3Cfilter id='h' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.25' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.12 0 0 0 0 0.1 0 0 0 0 0.08 0.9 0 0 0 -0.47'/%3E%3C/filter%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.6' numOctaves='1' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.97 0 0 0 0 0.95 0 0 0 0 0.91 22 0 0 0 -16.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23g%29'/%3E%3Crect width='100%25' height='100%25' filter='url%28%23h%29'/%3E%3Crect width='100%25' height='100%25' filter='url%28%23f%29' opacity='0.8'/%3E%3C/svg%3E");
+  color: var(--ink);
+  text-shadow: 0 0 0.35px currentColor;
+}
+.paper-site .text-ink,
+.paper-site .text-black { color: var(--ink); }
+.paper-site .bg-ink,
+.paper-site .bg-black { background-color: var(--ink); }
+.paper-site .border-ink,
+.paper-site .border-black { border-color: var(--ink); }
+.paper-site input,
+.paper-site textarea,
+.paper-site select { text-shadow: none; }
+.paper-site img {
+  mix-blend-mode: multiply;
+  filter: saturate(0.86) sepia(0.08) contrast(0.96) brightness(1.02);
+  /* The press's dot screen: a fine grid where the paper shows a little
+     between the dots of ink. */
+  -webkit-mask-image: radial-gradient(circle at center, #000 0 0.9px, rgba(0, 0, 0, 0.8) 1.25px);
+  mask-image: radial-gradient(circle at center, #000 0 0.9px, rgba(0, 0, 0, 0.8) 1.25px);
+  -webkit-mask-size: 2.5px 2.5px;
+  mask-size: 2.5px 2.5px;
+}
+/* A photo on a dark ground (the homepage's top picture) isn't on the
+   paper: printed in the same ink and dots, but not into the sheet. */
+.paper-site .bg-ink img,
+.paper-site .bg-black img {
+  mix-blend-mode: normal;
+  -webkit-mask-image: radial-gradient(circle at center, #000 0 0.9px, rgba(0, 0, 0, 0.9) 1.25px);
+  mask-image: radial-gradient(circle at center, #000 0 0.9px, rgba(0, 0, 0, 0.9) 1.25px);
+}
+.paper-site::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  pointer-events: none;
+  background-image: var(--print-texture);
+  background-size: 200px 200px;
+}
