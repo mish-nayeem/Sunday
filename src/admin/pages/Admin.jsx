@@ -58,7 +58,6 @@ import AccountsManager from '../components/AccountsManager.jsx'
 import TodayPanel from '../components/TodayPanel.jsx'
 import UsageBox, { UsageWarning } from '../components/UsageBox.jsx'
 import CommandSearch from '../components/CommandSearch.jsx'
-import MenuOptions from '../components/MenuOptions.jsx'
 import ShopTilesManager from '../components/ShopTilesManager.jsx'
 import LookbookManager from '../components/LookbookManager.jsx'
 import CollectionManager from '../components/CollectionManager.jsx'
@@ -3016,7 +3015,6 @@ export default function Admin() {
           <div className="ab-grid">
             <MenuManager menu="shop" drops={collectionNames} products={products} />
             <MenuManager menu="drops" drops={collectionNames} products={products} />
-            <MenuOptions />
           </div>
         )}
         {!loading && tab === 'marketing' && (
