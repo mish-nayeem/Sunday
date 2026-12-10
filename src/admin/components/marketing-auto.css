@@ -64,3 +64,8 @@
 .mk-pixel { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-bottom: 10px; }
 .mk-field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 220px; min-width: 0; }
 .mk-steps .mk-pill { margin: 0 4px; }
+
+/* Ad spend / ROAS: the ad account bills in dollars — the rate to taka. */
+.mk-fx { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 12px; padding: 10px 14px; border: 1px solid var(--steel-line, #e4e2df); border-radius: 12px; font-size: 12px; }
+.mk-fx .dim { color: var(--steel, #6e6e6e); }
+.mk-fx-raw { font-size: 10.5px; color: var(--steel, #6e6e6e); }

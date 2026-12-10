@@ -2,12 +2,16 @@ import { useEffect, useMemo, useState } from 'react'
 import AdminBox from './AdminBox.jsx'
 import { ServiceBox } from './MarketingSetup.jsx'
 import { callMarketing, fetchMetaAdDaily } from '../lib/marketing.js'
+import { fetchSetting } from '../lib/siteSettings.js'
 import { fetchDropCosts } from '../lib/dropMoney.js'
 import { campaignSlug } from './LinkGenerator.jsx'
 import { orderMoney, unsold } from '../lib/admin.js'
 import { PRESETS, rangeFor, toInput, DAY } from '../lib/periods.js'
 import './overview-charts.css'
 import './marketing-auto.css'
+
+const SYMBOL = { USD: '$', GBP: '£', EUR: '€', INR: '₹', AED: 'AED ' }
+const foreign = (n, cur) => `${SYMBOL[cur] || `${cur} `}${Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}`
 
 function taka(n) {
   const v = Math.round(Number(n || 0))
@@ -63,6 +67,20 @@ export default function AdsRoas({ orders, legacy = [], onDeleteLegacy }) {
   }, [range.start, range.end, tick])
   useEffect(() => { fetchDropCosts().then(({ costs }) => setCosts(costs)) }, [])
 
+  // Meta reports spend in the ad account's currency (SUNDAY's is USD); it's
+  // shown in taka at today's rate (the marketing function's 'fx', kept for
+  // an hour; the last kept one if the rates feed can't be reached).
+  const [fx, setFx] = useState(null)
+  useEffect(() => {
+    let alive = true
+    fetchSetting('meta_fx').then(({ value }) => { if (alive && value) setFx((f) => f || value) })
+    callMarketing({ action: 'fx' }).then(({ data }) => { if (alive && data?.fx?.currency) setFx(data.fx) })
+    return () => { alive = false }
+  }, [tick])
+  const currency = fx?.currency || 'BDT'
+  const rate = currency === 'BDT' ? 1 : (Number(fx?.rate) || null)
+  const toTaka = (n) => Number(n || 0) * (rate || 0)
+
   async function sync() {
     setSyncing(true)
     setNote('')
@@ -83,7 +101,8 @@ export default function AdsRoas({ orders, legacy = [], onDeleteLegacy }) {
     const m = new Map(CHANNELS.map((c) => [c.key, { spend: 0, clicks: 0, impressions: 0, orders: 0, sales: 0, revenue: 0 }]))
     if (usingMeta) for (const r of meta) {
       const e = m.get(fromMeta[r.platform] || 'other_ad')
-      e.spend += Number(r.spend)
+      e.spend += toTaka(r.spend)
+      e.raw = (e.raw || 0) + Number(r.spend)
       e.clicks += Number(r.clicks)
       e.impressions += Number(r.impressions)
     } else for (const c of typedAds) m.get(channelOfLabel(c.label)).spend += Number(c.amount)
@@ -100,7 +119,7 @@ export default function AdsRoas({ orders, legacy = [], onDeleteLegacy }) {
       e.revenue += orderMoney(o).toShop
     }
     return CHANNELS.map((c) => ({ ...c, ...m.get(c.key) }))
-  }, [meta, typedAds, orders, range, usingMeta])
+  }, [meta, typedAds, orders, range, usingMeta, rate])
 
   const total = rows.reduce((a, r) => ({ spend: a.spend + r.spend, orders: a.orders + r.orders, sales: a.sales + r.sales, revenue: a.revenue + r.revenue }), { spend: 0, orders: 0, sales: 0, revenue: 0 })
 
@@ -124,11 +143,21 @@ export default function AdsRoas({ orders, legacy = [], onDeleteLegacy }) {
     for (const r of meta) {
       const k = `${r.campaign_name || '(no name)'}`
       const e = m.get(k) || { spend: 0, clicks: 0, impressions: 0, platforms: new Set() }
-      e.spend += Number(r.spend); e.clicks += Number(r.clicks); e.impressions += Number(r.impressions); e.platforms.add(r.platform)
+      e.spend += toTaka(r.spend); e.raw = (e.raw || 0) + Number(r.spend); e.clicks += Number(r.clicks); e.impressions += Number(r.impressions); e.platforms.add(r.platform)
       m.set(k, e)
     }
     return [...m.entries()].sort((a, b) => b[1].spend - a[1].spend)
-  }, [meta])
+  }, [meta, rate])
+
+  const inForeign = usingMeta && currency !== 'BDT'
+  const total_raw = rows.reduce((a, r) => a + (r.raw || 0), 0)
+  // A spend cell: taka, with Meta's own figure (dollars) under it.
+  const spendCell = (taka_, raw) => (
+    <>
+      {inForeign && !rate ? '—' : taka(taka_)}
+      {inForeign && <div className="mk-fx-raw">{foreign(raw, currency)}</div>}
+    </>
+  )
 
   return (
     <div className="mk">
@@ -136,6 +165,13 @@ export default function AdsRoas({ orders, legacy = [], onDeleteLegacy }) {
         <button type="button" className="ab-btn" disabled={syncing} onClick={sync}>{syncing ? 'Syncing…' : 'Sync now'}</button>
       </ServiceBox>
       {note && <div className="ab-note mono">{note}</div>}
+      {inForeign && (
+        <div className="mk-fx mono">
+          <span>Meta bills this ad account in <b>{currency}</b>. Spend is shown in taka at today's rate:</span>
+          <b>1 {currency} = {rate ? `৳ ${rate.toLocaleString()}` : '—'}</b>
+          <span className="dim">{rate && fx?.at ? `(updated ${new Date(fx.at).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })})` : '(rate not reached yet — try Refresh)'}</span>
+        </div>
+      )}
 
       <div className="ovc-range">
         <div className="chips mono">
@@ -170,7 +206,7 @@ export default function AdsRoas({ orders, legacy = [], onDeleteLegacy }) {
               {rows.map((r) => (
                 <tr key={r.key}>
                   <td><span className="ovc-src-name">{r.label}</span></td>
-                  <td>{taka(r.spend)}</td>
+                  <td>{spendCell(r.spend, r.raw)}</td>
                   {usingMeta && <td>{r.clicks.toLocaleString()}</td>}
                   <td>{r.orders}</td>
                   <td>{taka(r.sales)}</td>
@@ -180,7 +216,7 @@ export default function AdsRoas({ orders, legacy = [], onDeleteLegacy }) {
                 </tr>
               ))}
               <tr>
-                <td><b>All ads</b></td><td><b>{taka(total.spend)}</b></td>{usingMeta && <td />}<td><b>{total.orders}</b></td><td><b>{taka(total.sales)}</b></td><td><b>{taka(total.revenue)}</b></td><td><b>{roas(total.sales, total.spend)}</b></td><td className={total.revenue - total.spend < 0 ? 'mk-neg' : ''}><b>{taka(total.revenue - total.spend)}</b></td>
+                <td><b>All ads</b></td><td><b>{spendCell(total.spend, total_raw)}</b></td>{usingMeta && <td />}<td><b>{total.orders}</b></td><td><b>{taka(total.sales)}</b></td><td><b>{taka(total.revenue)}</b></td><td><b>{roas(total.sales, total.spend)}</b></td><td className={total.revenue - total.spend < 0 ? 'mk-neg' : ''}><b>{taka(total.revenue - total.spend)}</b></td>
               </tr>
             </tbody>
           </table>
@@ -211,8 +247,8 @@ export default function AdsRoas({ orders, legacy = [], onDeleteLegacy }) {
               <thead><tr><th>Campaign</th><th>Where</th><th>Spend</th><th>Impressions</th><th>Clicks</th><th>CTR</th><th>CPC</th></tr></thead>
               <tbody>{metaCampaigns.map(([k, e]) => (
                 <tr key={k}>
-                  <td>{k}</td><td>{[...e.platforms].join(' · ')}</td><td>{taka(e.spend)}</td><td>{e.impressions.toLocaleString()}</td><td>{e.clicks.toLocaleString()}</td>
-                  <td>{e.impressions ? `${((e.clicks / e.impressions) * 100).toFixed(2)}%` : '—'}</td><td>{e.clicks ? taka(e.spend / e.clicks) : '—'}</td>
+                  <td>{k}</td><td>{[...e.platforms].join(' · ')}</td><td>{spendCell(e.spend, e.raw)}</td><td>{e.impressions.toLocaleString()}</td><td>{e.clicks.toLocaleString()}</td>
+                  <td>{e.impressions ? `${((e.clicks / e.impressions) * 100).toFixed(2)}%` : '—'}</td><td>{e.clicks ? (inForeign && !rate ? foreign(e.raw / e.clicks, currency) : taka(e.spend / e.clicks)) : '—'}</td>
                 </tr>
               ))}</tbody>
             </table>

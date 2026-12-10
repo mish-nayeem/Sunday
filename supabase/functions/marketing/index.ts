@@ -6,6 +6,7 @@
 // Admin only (or the daily cron, with x-cron-secret). Actions:
 //   { action: 'check' }                      → which integrations have keys, and whether they answer
 //   { action: 'meta_sync', days }            → Meta ad spend per day + Instagram / Facebook followers
+//   { action: 'fx' }                         → the ad account's currency and today's rate to taka
 //   { action: 'email_test', subject, html, to }      → a test of a campaign to one address
 //   { action: 'email_send', subject, html, emails, audience } → a Brevo campaign to those emails
 //   { action: 'email_stats' }                → pulls opens / clicks for the campaigns sent from here
@@ -92,6 +93,38 @@ async function graph(path: string, params: Record<string, string>) {
   return res.json()
 }
 
+// The ad account's currency and what one unit is in taka right now (a free,
+// keyless rates feed, updated daily; rate null if it can't be reached).
+// SUNDAY's ad account bills in USD; the admin shows its spend in taka with
+// this rate, and the dollar figure under it.
+async function accountFx(account: string) {
+  const a = await graph(account, { fields: 'currency' })
+  const currency = String(a?.currency || 'BDT').toUpperCase()
+  let rate: number | null = currency === 'BDT' ? 1 : null
+  if (currency !== 'BDT') {
+    try {
+      const res = await fetchWithTimeout(`https://open.er-api.com/v6/latest/${encodeURIComponent(currency)}`, {}, { timeoutMs: 10_000, retries: 1 })
+      const j = await res.json()
+      const r = Number(j?.rates?.BDT)
+      if (res.ok && r > 0) rate = Math.round(r * 100) / 100
+    } catch { /* rate stays null */ }
+  }
+  return { currency, rate, at: new Date().toISOString() }
+}
+
+// Today's rate for the admin's Ad spend page: the kept one if it's under an
+// hour old, else a fresh one (kept in site_settings 'meta_fx').
+async function freshFx(db: ReturnType<typeof createClient>) {
+  const m = meta()
+  if (!m.account) return { currency: 'BDT', rate: 1, at: new Date().toISOString() }
+  const { data } = await db.from('site_settings').select('value').eq('key', 'meta_fx').maybeSingle()
+  const kept = data?.value as { currency?: string; rate?: number | null; at?: string } | null
+  if (kept?.rate && kept.at && Date.now() - new Date(kept.at).getTime() < 60 * 60 * 1000) return kept
+  const fx = await accountFx(m.account)
+  if (fx.rate) await db.from('site_settings').upsert({ key: 'meta_fx', value: fx, updated_at: new Date().toISOString() })
+  return fx.rate ? fx : (kept?.rate ? kept : fx)
+}
+
 function ymd(d: Date) {
   return d.toISOString().slice(0, 10)
 }
@@ -150,6 +183,15 @@ async function metaSync(db: ReturnType<typeof createClient>, days: number) {
     }
     out.ads = { days, rows: merged.size }
   } else out.ads = 'skipped — META_AD_ACCOUNT_ID not set'
+
+  // The ad account's currency and today's rate to taka, for the admin.
+  if (m.account) {
+    try {
+      const fx = await accountFx(m.account)
+      if (fx.rate) await db.from('site_settings').upsert({ key: 'meta_fx', value: fx, updated_at: new Date().toISOString() })
+      out.currency = fx.currency
+    } catch { /* the spend still came in; the rate waits for the next look */ }
+  }
 
   // Followers, once a day.
   const today = ymd(new Date())
@@ -371,6 +413,7 @@ Deno.serve(async (req) => {
 
     if (action === 'check') return json({ services: await check() })
     if (action === 'meta_sync') return json(await metaSync(db, Number(body.days) || 30))
+    if (action === 'fx') return json({ fx: await freshFx(db) })
     if (action === 'email_test') return json(await emailTest(body))
     if (action === 'email_send') return json(await emailSend(db, body))
     if (action === 'email_stats') return json(await emailStats(db))
