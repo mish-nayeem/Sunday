@@ -81,7 +81,7 @@ function DropFeature({ f, isPhone }) {
         </div>
       )}
       {pics.length > 0 && (
-        <div className="px-4 md:px-6 pt-4 md:pt-5 grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-4">
+        <div className="px-4 md:px-6 pt-4 md:pt-5 grid grid-cols-2 md:grid-cols-4 gap-1.5" data-drop-pics>
           {pics.map((p, i) => {
             // Every photo opens the drop's lookbook: on its own look (with the
             // products worn in it) when it is one, else on the drop's looks.

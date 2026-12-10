@@ -4,6 +4,7 @@ import { imgUrl } from '@/lib/storage';
 import { formatPrice } from '@/lib/catalog';
 import { ProductHeader, ProductDisclosures, useBuyPanel } from '@/components/products/ProductPanels';
 import { useLiveSales, withSale } from '@/lib/pricing';
+import Lightbox from '@/components/products/Lightbox';
 
 const WIDE = '(min-width: 1024px)';
 
@@ -50,6 +51,9 @@ export default function LookView({ look, items: rawItems, drop }) {
   const items = rawItems.map((p) => withSale(p, sales));
   const wide = useWide();
   const [active, setActive] = useState(-1); // -1: the look photo itself
+  // A photo open full screen to zoom, as on the product page:
+  // { images, start, alt }, or null.
+  const [viewer, setViewer] = useState(null);
   const blocks = useRef(new Map()); // index → element (-1: the look photo)
 
   useEffect(() => {
@@ -136,7 +140,9 @@ export default function LookView({ look, items: rawItems, drop }) {
       <div className="space-y-3">
         <div ref={block(-1)} data-index={-1} className="mx-auto max-w-[620px]">
           <div className="aspect-[4/5] bg-stone overflow-hidden">
-            <img src={imgUrl(look.image_url, 1400)} alt={look.title || `${drop} look`} className="w-full h-full object-cover" style={{ objectPosition: look.focus || 'center' }} />
+            <button type="button" onClick={() => setViewer({ images: [look.image_url], start: 0, alt: look.title || `${drop} look` })} className="block w-full h-full overflow-hidden cursor-zoom-in" aria-label="View the look full screen">
+              <img src={imgUrl(look.image_url, 1400)} alt={look.title || `${drop} look`} className="w-full h-full object-cover" style={{ objectPosition: look.focus || 'center' }} />
+            </button>
           </div>
           {!wide && look.title && <p className="pt-3 text-center text-[13px]">{look.title}</p>}
         </div>
@@ -146,7 +152,10 @@ export default function LookView({ look, items: rawItems, drop }) {
             <div className="space-y-3">
               {(p.images || []).filter(Boolean).slice(0, 2).map((src, k) => (
                 <div key={src} className="aspect-[4/5] bg-stone overflow-hidden">
-                  <img src={imgUrl(src, 1200)} alt={k === 0 ? p.name : ''} loading="lazy" className="w-full h-full object-cover" />
+                  {/* A tap opens the piece's photos full screen, to zoom in. */}
+                  <button type="button" onClick={() => setViewer({ images: (p.images || []).filter(Boolean), start: k, alt: p.name })} className="block w-full h-full overflow-hidden cursor-zoom-in" aria-label={`View ${p.name} photo ${k + 1} full screen`}>
+                    <img src={imgUrl(src, 1200)} alt={k === 0 ? p.name : ''} loading="lazy" className="w-full h-full object-cover" />
+                  </button>
                 </div>
               ))}
             </div>
@@ -164,6 +173,10 @@ export default function LookView({ look, items: rawItems, drop }) {
         <aside className="sticky top-36 self-start pt-2">
           {current && <BuyBox product={current} />}
         </aside>
+      )}
+
+      {viewer && (
+        <Lightbox images={viewer.images} start={viewer.start} alt={viewer.alt} onClose={() => setViewer(null)} />
       )}
     </div>
   );

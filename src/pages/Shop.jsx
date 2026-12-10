@@ -262,7 +262,7 @@ export default function Shop() {
 
       <div className="pt-6">
         {loading ? (
-          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-x-2 md:gap-x-4 gap-y-8">
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-x-1.5 gap-y-8">
             {Array.from({ length: 8 }).map((_, i) => <div key={i} className="aspect-[4/5] bg-stone animate-pulse" />)}
           </div>
         ) : visible.length === 0 ? (
@@ -271,7 +271,7 @@ export default function Shop() {
             <Link to="/shop" className="text-[13px] underline underline-offset-4">Clear filters and see everything</Link>
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-x-2 md:gap-x-4 gap-y-8 md:gap-y-12">
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-x-1.5 gap-y-8 md:gap-y-12" data-shop-grid>
             {visible.map((p, i) => {
               // After every 8 products, the next lookbook tile (Admin →
               // Lookbook → Shop page tiles), if there is one.
