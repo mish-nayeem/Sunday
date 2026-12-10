@@ -29,3 +29,20 @@ test('on a phone the menu is nearly the whole width; a tap beside it closes it',
   await page.mouse.click(width - 10, 300)
   await expect(page.locator('[aria-modal="true"][aria-label="Menu"]')).toHaveAttribute('aria-hidden', 'true')
 })
+
+test('the ☰ menu is on the same paper as the page, its tab row too', async ({ page }) => {
+  await page.route(SB, (route) => {
+    const one = (route.request().headers().accept || '').includes('vnd.pgrst.object')
+    return route.fulfill({ contentType: 'application/json', body: one ? 'null' : '[]' })
+  })
+  await page.goto('/shop')
+  await page.getByRole('button', { name: 'Open menu' }).click()
+  const panel = page.getByRole('dialog', { name: 'Menu' }).locator('aside')
+  await expect(panel).toBeVisible()
+  // The box, the tab row (one sheet, no seam between MEDIA and ✕) and the open tab.
+  for (const el of [panel, panel.getByRole('tablist'), panel.getByRole('tab', { name: 'Shop' })]) {
+    await expect(el).toHaveCSS('background-image', /^url\("data:image\/svg\+xml/)
+    await expect(el).toHaveCSS('background-blend-mode', 'multiply')
+  }
+  await expect(panel).toHaveCSS('background-color', 'rgb(247, 243, 236)')
+})
