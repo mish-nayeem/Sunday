@@ -7,43 +7,68 @@ import { isSoldOut, formatPrice } from '@/lib/catalog';
 import { useLiveSales, withSale } from '@/lib/pricing';
 
 // Grid tile: photo on a quiet ground, name left and price right underneath
-// (sizes only on the product page). Hovering on a computer slowly runs
-// through its photos; on a phone a swipe does, with a dot for each photo.
+// (sizes only on the product page). Hovering on a computer slides through
+// its photos, one by one; on a phone a swipe does, with a dot for each photo.
 // The + in the photo's corner adds to the bag.
 // `colours` (optional): the other colours of the same piece (colour group),
 // shown as small swatches under the price.
 export default function ProductCard({ product: raw, colours = [] }) {
   const product = withSale(raw, useLiveSales());
-  // Hover slideshow. `slide` fades in on top of `under`, which stays fully
-  // shown beneath it, so there's never a blank frame between photos; the
-  // next photo is loaded before it's switched to.
-  const [slide, setSlide] = useState(0);
-  const [under, setUnder] = useState(0);
+  const images = (product.images || []).filter(Boolean);
+  const n = images.length;
+  const srcOf = (src) => imgUrl(src, Math.min(2000, Math.round(600 * focusZoom(product.image_focus?.[src]))));
+
+  // Hover slideshow: the photos sit side by side in one strip that glides
+  // left, one photo at a time, with a slow ease in and out. A copy of the
+  // first photo sits after the last, so the strip runs on to it and then
+  // jumps (unseen) back to the real first — always forwards, never a rewind
+  // across every photo. The next photo is loaded before the strip moves.
+  const [pos, setPos] = useState(0); // 0…n (n = the copy of the first)
+  const [glide, setGlide] = useState(true); // off only for the unseen jump
   const [hovered, setHovered] = useState(false);
   const timer = useRef(null);
-  const showing = useRef(0);
-  // `byHand`: a swipe on a phone — shown whether or not a slideshow runs.
-  const go = (next, byHand = false) => {
-    const src = imgUrl(images[next], Math.min(2000, Math.round(600 * focusZoom(product.image_focus?.[images[next]]))));
+  const at = useRef(0);
+  const slide = n ? pos % n : 0;
+  const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+  const moveTo = (next, byHand = false) => {
     const pre = new Image();
-    pre.src = src;
+    pre.src = srcOf(images[next % n]);
     (pre.decode ? pre.decode() : Promise.resolve()).catch(() => {}).then(() => {
-      if (!byHand && !timer.current && next !== 0) return; // pointer left meanwhile
-      setUnder(showing.current);
-      setSlide(next);
-      showing.current = next;
+      if (!byHand && !timer.current && next !== 0 && next !== n) return; // pointer left meanwhile
+      setGlide(true);
+      at.current = next;
+      setPos(next);
     });
   };
+  // Once the strip has reached the copy of the first, jump to the real one.
+  const onGlideEnd = (e) => {
+    if (e.target !== e.currentTarget || e.propertyName !== 'transform') return;
+    if (at.current === n) {
+      setGlide(false);
+      at.current = 0;
+      setPos(0);
+    }
+  };
+  // The jump done: gliding back on for the next move.
+  useEffect(() => {
+    if (glide) return undefined;
+    const f = requestAnimationFrame(() => requestAnimationFrame(() => setGlide(true)));
+    return () => cancelAnimationFrame(f);
+  }, [glide]);
+
   const startSlides = () => {
-    if (images.length < 2 || timer.current) return;
+    if (n < 2 || timer.current) return;
     setHovered(true);
-    timer.current = setInterval(() => go((showing.current + 1) % images.length), 1800);
-    go(1);
+    timer.current = setInterval(() => moveTo(Math.min(at.current + 1, n)), 2400);
+    moveTo(Math.min(at.current + 1, n));
   };
   const stopSlides = () => {
     clearInterval(timer.current);
     timer.current = null;
-    if (showing.current !== 0) go(0);
+    // Back to the first photo by the shorter way: back, or on round.
+    if (at.current === 0 || at.current === n) return;
+    moveTo(at.current <= n / 2 ? 0 : n, true);
   };
   useEffect(() => () => clearInterval(timer.current), []);
 
@@ -53,7 +78,7 @@ export default function ProductCard({ product: raw, colours = [] }) {
   const touch = useRef(null);
   const swiped = useRef(false);
   const onTouchStart = (e) => {
-    if (images.length < 2 || e.touches.length !== 1) return;
+    if (n < 2 || e.touches.length !== 1) return;
     setHovered(true); // the other photos start loading
     touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: performance.now() };
     swiped.current = false;
@@ -68,15 +93,20 @@ export default function ProductCard({ product: raw, colours = [] }) {
     swiped.current = true;
     const quick = Math.abs(dx) / Math.max(1, performance.now() - t0.t) > 0.35;
     if (Math.abs(dx) < 30 && !quick) return;
-    const n = images.length;
-    go((showing.current + (dx < 0 ? 1 : n - 1)) % n, true);
+    const cur = at.current % n;
+    if (dx < 0) return moveTo(cur + 1, true); // on to the next (the copy after the last)
+    if (cur > 0) return moveTo(cur - 1, true);
+    // Back from the first: jump unseen to the copy, then glide to the last.
+    setGlide(false);
+    at.current = n;
+    setPos(n);
+    requestAnimationFrame(() => requestAnimationFrame(() => moveTo(n - 1, true)));
   };
   const onClickPhoto = (e) => {
     if (!swiped.current) return;
     swiped.current = false;
     e.preventDefault();
   };
-  const images = (product.images || []).filter(Boolean);
   const soldOut = isSoldOut(product);
   const onSale = !!product.compare_at;
   const colorCount = product.colors?.length || 0;
@@ -97,22 +127,34 @@ export default function ProductCard({ product: raw, colours = [] }) {
           onTouchCancel={() => { touch.current = null; }}
           onClick={onClickPhoto}
         >
-          {/* While the pointer rests on the photo, the product's photos cross-
-              fade one after another, slowly: the new one on top, the last one
-              still showing underneath. Other photos load on first hover. */}
-          {images.map((src, i) => (i === 0 || hovered) && (
-            <img
-              key={src}
-              src={imgUrl(src, Math.min(2000, Math.round(600 * focusZoom(product.image_focus?.[src]))))}
-              alt={i === 0 ? product.name : ''}
-              loading={i === 0 ? 'lazy' : 'eager'}
-              decoding="async"
-              style={product.image_focus?.[src] ? focusStyle(product.image_focus[src]) : undefined}
-              className={`absolute inset-0 w-full h-full object-cover ${
-                i === slide ? 'z-[2] opacity-100 transition-opacity duration-700' : i === under ? 'z-[1] opacity-100' : 'z-0 opacity-0'
-              }`}
-            />
-          ))}
+          {/* While the pointer rests on the photo, the strip of photos
+              glides left, one photo every few seconds; the pointer leaving
+              brings the first photo back. Other photos load on first hover. */}
+          <div
+            className="absolute inset-0 flex"
+            data-card-strip
+            onTransitionEnd={onGlideEnd}
+            style={{
+              transform: `translate3d(${-pos * 100}%, 0, 0)`,
+              transition: glide && !reduced ? 'transform 1100ms cubic-bezier(0.65, 0, 0.35, 1)' : 'none',
+              willChange: hovered ? 'transform' : undefined,
+            }}
+          >
+            {[...images, ...(n > 1 ? [images[0]] : [])].map((src, i) => (
+              <div key={`${src}-${i}`} className="relative h-full w-full shrink-0 overflow-hidden">
+                {(i === 0 || hovered) && (
+                  <img
+                    src={srcOf(src)}
+                    alt={i === 0 ? product.name : ''}
+                    loading={i === 0 ? 'lazy' : 'eager'}
+                    decoding="async"
+                    style={product.image_focus?.[src] ? focusStyle(product.image_focus[src]) : undefined}
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
+                )}
+              </div>
+            ))}
+          </div>
         </Link>
 
         {/* Which photo is showing, on a phone (where there's no hover):
