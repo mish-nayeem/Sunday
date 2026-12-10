@@ -130,6 +130,19 @@ export async function fetchWishlist() {
   return { rows: data, error: null }
 }
 
+// Admin → Customers → Wishlist: takes requests off the list (test entries,
+// or someone who no longer wants the mail). RLS lets only the admin delete
+// other people's rows.
+export async function deleteWishlistRows(ids) {
+  if (!ids.length) return { error: null }
+  const { error } = await supabase.from('wishlist').delete().in('id', ids)
+  if (error) {
+    console.error('[Admin] deleteWishlistRows failed:', error.message)
+    return { error }
+  }
+  return { error: null }
+}
+
 // Groups the open requests into one line per product and size — what to make
 // more of, busiest first.
 export function groupDemand(rows) {
@@ -143,10 +156,12 @@ export function groupDemand(rows) {
       name: r.product_name,
       size: r.size || '',
       emails: [],
+      rows: [],
       waitingSince: r.created_at,
     }
 
     group.emails.push(r.email)
+    group.rows.push({ id: r.id, email: r.email })
     groups.set(key, group)
   })
 

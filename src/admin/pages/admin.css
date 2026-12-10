@@ -1680,3 +1680,28 @@ body:has(.trow.dragging) { user-select: none; cursor: grabbing; }
 .ac-compose { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 14px; font-size: 12px; }
 .ac-compose textarea { resize: vertical; font-family: inherit; line-height: 1.5; }
 .ac-compose-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Restock list: take one email off (×), or the whole line (Remove all). */
+.wish-email { display: inline-flex; align-items: center; gap: 2px; margin-right: 10px; white-space: nowrap; }
+.admin .main .wish-x {
+  border: none;
+  background: none;
+  color: var(--steel);
+  font-size: 14px;
+  line-height: 1;
+  padding: 0 4px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.admin .main .wish-x:hover { color: var(--pill-cancelled, #c1304a); }
+.admin .main .wish-remove {
+  border: 1px solid var(--steel-line);
+  background: none;
+  color: var(--pill-cancelled, #c1304a);
+  padding: 6px 10px;
+  font-size: 11.5px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.admin .main .wish-remove:hover { border-color: var(--pill-cancelled, #c1304a); }
+.admin .main .wish-remove:disabled, .admin .main .wish-x:disabled { opacity: 0.5; cursor: default; }
