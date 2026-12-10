@@ -147,6 +147,18 @@ html, body {
 }
 .page-in { animation: page-in 0.4s ease-out backwards; }
 
+/* Search (SearchOverlay): the box drops in from just above and fades up;
+   the shade behind it fades in. Nothing held after it ends. */
+@keyframes search-drop {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: none; }
+}
+.search-drop { animation: search-drop 0.28s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.search-fade { animation: page-in 0.28s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .search-drop, .search-fade { animation: none; }
+}
+
 /* The Size guide popup: warm orange-tinted paper, a fine grain over it and
    the edges a touch darker, like a printed card. */
 .size-guide-paper {

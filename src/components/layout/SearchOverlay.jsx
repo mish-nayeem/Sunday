@@ -82,8 +82,10 @@ export default function SearchOverlay({ open, onClose }) {
 
   return (
     <div className="fixed inset-0 z-[95]" role="dialog" aria-modal="true" aria-label="Search">
-      <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <div className="relative bg-white max-h-[90vh] overflow-y-auto">
+      <div className="absolute inset-0 bg-black/30 search-fade" onClick={onClose} />
+      {/* A box in the middle, under the header, with a gap all round and a
+          fine border, like the bag; it drops in and fades up when opened. */}
+      <div className="search-drop relative mx-auto mt-14 md:mt-16 w-[calc(100%-1.5rem)] max-w-[760px] bg-white border border-rule shadow-lg max-h-[calc(100dvh-5rem)] overflow-y-auto" data-search-box>
         <form onSubmit={submit} className="h-14 px-4 md:px-6 flex items-center gap-4 border-b border-rule">
           <input
             ref={inputRef}
@@ -117,7 +119,7 @@ export default function SearchOverlay({ open, onClose }) {
                 {latest.products.length > 0 && (
                   <>
                     <p className="text-[11px] uppercase tracking-[0.14em] text-graphite mt-5 mb-2.5">Just in</p>
-                    <div className="grid grid-cols-3 sm:grid-cols-6 gap-x-1.5 gap-y-4 max-w-3xl">
+                    <div className="grid grid-cols-3 sm:grid-cols-5 gap-x-1.5 gap-y-4">
                       {latest.products.map((p) => (
                         <Link key={p.id} to={`/product/${p.id}`} onClick={onClose} className="group">
                           <div className="aspect-[4/5] bg-stone mb-1.5 overflow-hidden">
@@ -138,7 +140,7 @@ export default function SearchOverlay({ open, onClose }) {
             <p className="text-[13px] text-graphite">Nothing matches “{q}”. Try a product type like shirt or polo.</p>
           ) : (
             <>
-              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-x-1.5 gap-y-6">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-1.5 gap-y-6">
                 {results.map((p) => (
                   <Link key={p.id} to={`/product/${p.id}`} onClick={onClose} className="group">
                     <div className="aspect-[4/5] bg-stone mb-2 overflow-hidden">
