@@ -137,9 +137,10 @@ export default function ProductCard({ product: raw, colours = [] }) {
       </div>
 
       <Link to={`/product/${product.id}`} className="block pt-3 pb-1 text-[12px] leading-snug">
-        <div className="flex items-baseline justify-between gap-3">
+        {/* The name, then the price on the line under it. */}
+        <div>
           <h3 className="font-body font-normal min-w-0 group-hover:underline underline-offset-2 decoration-1">{product.name}</h3>
-          <p className="shrink-0 tabular-nums">
+          <p className="mt-0.5 tabular-nums" data-card-price>
             {onSale && <span className="text-graphite line-through mr-1.5">{formatPrice(product.compare_at)}</span>}
             <span className={onSale ? 'text-coral' : ''}>{formatPrice(product.price)}</span>
           </p>
