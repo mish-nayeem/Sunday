@@ -84,3 +84,19 @@ test.describe('on a computer', () => {
     expect(box.height).toBeLessThan(689 - 144)
   })
 })
+
+for (const [where, vp] of [['on a computer', { width: 1366, height: 900 }], ['on a phone', null]]) {
+  test(`in a look, ${where}: a piece's photo opens full screen to zoom, and so does the look`, async ({ page }) => {
+    if (vp) await page.setViewportSize(vp)
+    await mock(page)
+    await page.goto('/lookbook/EID%202026?look=1')
+    await page.getByRole('button', { name: 'View Look Shirt photo 1 full screen' }).click()
+    const box = page.getByRole('dialog')
+    await expect(box).toBeVisible()
+    await expect(box.locator('img').first()).toHaveAttribute('alt', /Look Shirt, photo 1/)
+    await box.getByRole('button', { name: 'Close' }).click()
+    await expect(box).toBeHidden()
+    await page.getByRole('button', { name: 'View the look full screen' }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+  })
+}
