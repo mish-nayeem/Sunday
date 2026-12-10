@@ -19,6 +19,7 @@ import { useBkashNumber } from '@/admin/lib/shopNumbers.js';
 import { useBkashPay } from '@/admin/lib/bkashPay.js';
 import { bdPhone } from '@/lib/phone';
 import { Sentry } from '@/lib/sentry';
+import { playShopSound } from '@/lib/shopSounds';
 
 // create_order's tagged errors, said plainly.
 function orderErrorMessage(error) {
@@ -219,9 +220,9 @@ export default function Checkout() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!phone) { setPhoneTouched(true); setSubmitError('Enter a Bangladeshi mobile number, like 01712345678.'); return; }
-    if (isAdvancePay && !bkashTrxId.trim()) return;
-    if (!agreed) { setSubmitError('Tick the box to agree to the terms before placing the order.'); return; }
+    if (!phone) { setPhoneTouched(true); setSubmitError('Enter a Bangladeshi mobile number, like 01712345678.'); playShopSound('error'); return; }
+    if (isAdvancePay && !bkashTrxId.trim()) { playShopSound('error'); return; }
+    if (!agreed) { setSubmitError('Tick the box to agree to the terms before placing the order.'); playShopSound('error'); return; }
     setSubmitting(true);
     setSubmitError('');
     const utm = getAttribution();
@@ -290,6 +291,7 @@ export default function Checkout() {
       // sale is reported by hand.
       Sentry.captureException(orderError, { tags: { flow: 'checkout' } });
       setSubmitError(orderErrorMessage(orderError));
+      playShopSound('error');
       setSubmitting(false);
       return;
     }
@@ -357,6 +359,7 @@ export default function Checkout() {
     // it was placed with (track_order needs both) — kept for this tab, so a
     // reload of that page still finds it.
     try { sessionStorage.setItem(`sunday_order_mobile:${oid}`, form.mobile); } catch { /* storage off */ }
+    playShopSound('order');
     navigate(`/order-confirmation/${oid}`, { state: { mobile: form.mobile, email: form.email || '' } });
   };
 

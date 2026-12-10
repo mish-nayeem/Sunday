@@ -868,3 +868,18 @@ html:has(.admin)::-webkit-scrollbar-thumb:hover { background: rgba(120, 130, 125
 }
 
 @media (max-width: 760px) { .admin .side-fold { display: none; } }
+
+/* The theme swatches with the sound switch beside them. */
+.theme-row { display: flex; align-items: center; gap: 8px; }
+
+/* The sound switch beside the theme swatches: a speaker, struck through when off. */
+.sound-toggle {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; padding: 0; border-radius: 999px;
+  border: 1px solid var(--steel-line); background: var(--paper); color: var(--steel);
+  box-shadow: var(--card-shadow);
+  cursor: pointer; transition: color .15s, border-color .15s;
+}
+.sound-toggle.on { color: var(--cobalt); }
+.sound-toggle:not(.on) { opacity: .7; }
+.sound-toggle:hover { color: var(--ink); }

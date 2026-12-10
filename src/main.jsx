@@ -3,12 +3,17 @@ import ReactDOM from 'react-dom/client'
 import App from '@/App.jsx'
 import '@/index.css'
 import { captureAttribution } from '@/lib/attribution'
+import { startShopSounds } from '@/lib/shopSounds'
 import { Sentry } from '@/lib/sentry'
 // Catches the browser's "install app" offer for the admin from the first load.
 import '@/admin/lib/adminApp.js'
 
 // Remember which tracked link (?utm_…) brought this visitor, for the order.
 captureAttribution()
+
+// The shop's sounds (Admin → Website → Settings → Shop sounds), once the
+// page has loaded; never on the admin, which has its own.
+if (!window.location.pathname.startsWith('/admin')) startShopSounds()
 
 // Something broke while drawing a page: a plain message instead of a blank
 // screen, and the error sent to Sentry (when it's set up).

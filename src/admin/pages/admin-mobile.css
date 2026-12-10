@@ -53,6 +53,8 @@
   .admin .top-right { flex: none; align-items: flex-end; }
   .admin .theme-picker { padding: 5px 8px; gap: 6px; }
   .admin .theme-swatch { width: 20px; height: 20px; }
+  .admin .theme-row { gap: 6px; }
+  .admin .sound-toggle { width: 30px; height: 30px; }
 
   /* Sub-tabs: one line you swipe sideways, instead of three wrapped rows. */
   .admin .subtabs {

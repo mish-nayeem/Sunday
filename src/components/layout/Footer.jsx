@@ -4,6 +4,7 @@ import { fetchFooterAbout, DEFAULT_FOOTER_ABOUT } from '@/admin/lib/siteSettings
 import { supabase } from '@/lib/supabaseClient';
 import { useBusiness } from '@/admin/lib/business.js';
 import SocialIcons from '@/components/layout/SocialIcons';
+import { useShopSound } from '@/lib/shopSounds';
 
 // One quiet band: the sign-up (a big, very light email line), the links in
 // spaced capitals two to a row — each opens its own page (Support opens the
@@ -23,6 +24,7 @@ const LINKS = [
 const linkCls = 'whitespace-nowrap text-[10px] sm:text-[12px] lg:text-[10.5px] uppercase tracking-[0.06em] sm:tracking-[0.08em] text-[#3A3A36] hover:text-coral transition-colors';
 
 export default function Footer() {
+  const sound = useShopSound();
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState('idle'); // idle | sending | done | error
   const [message, setMessage] = useState('');
@@ -112,6 +114,11 @@ export default function Footer() {
         <p className="text-[12px] lg:text-[11px] text-graphite">© {new Date().getFullYear()} SUNDAY · Dhaka, Bangladesh
           {biz?.trade_license && <> · Trade licence {biz.trade_license}</>}
           {biz?.dbid && <> · DBID {biz.dbid}</>}
+          {/* The shop's sounds on / off for this customer — only when the
+              shop has any (Admin → Website → Settings → Shop sounds). */}
+          {sound.live && (
+            <> · <button type="button" className="underline underline-offset-2 hover:text-ink" aria-pressed={!sound.muted} onClick={sound.toggle} data-shop-sound-toggle>{sound.muted ? 'Sound off' : 'Sound on'}</button></>
+          )}
         </p>
         </div>
         <Link

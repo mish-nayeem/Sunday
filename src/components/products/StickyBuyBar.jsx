@@ -5,6 +5,7 @@ import { imgUrl } from '@/lib/storage';
 import { isSizeAvailable, formatPrice } from '@/lib/catalog';
 import { RestockForm } from '@/components/products/ProductPanels';
 import { joinWishlist, hasJoined, savedEmail } from '@/admin/lib/wishlist.js';
+import { playShopSound } from '@/lib/shopSounds';
 
 // The product page's buying bar on a phone, floating at the bottom, small and
 // plain: the name and price, the colour box (when there are other colours),
@@ -54,6 +55,7 @@ export default function StickyBuyBar({ product, buy, inline = false, away = fals
     e.preventDefault();
     setWish('sending');
     const { error } = await joinWishlist({ product, size: '', email });
+    if (!error) playShopSound('wishlist');
     setWish(error ? 'error' : 'done');
   };
   useEffect(() => {
