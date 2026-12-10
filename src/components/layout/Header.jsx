@@ -199,7 +199,7 @@ export default function Header() {
           // Opens the way the bag does, from its own side: a box under the
           // header with a gap all round and a fine border, sliding in and
           // fading up together.
-          className={`absolute left-3 top-14 md:top-16 max-h-[calc(100dvh-5rem)] w-2/3 min-w-[240px] max-w-[450px] bg-[#F6F1E7] text-ink border border-rule shadow-lg flex flex-col overflow-hidden transition-all duration-500 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] ${menuOpen ? 'translate-x-0 opacity-100' : '-translate-x-[calc(100%+1rem)] opacity-0'}`}
+          className={`absolute left-3 top-14 md:top-16 max-h-[calc(100dvh-5rem)] w-[calc(100%-2.5rem)] max-w-[450px] bg-[#F6F1E7] text-ink border border-rule shadow-lg flex flex-col overflow-hidden transition-all duration-500 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] ${menuOpen ? 'translate-x-0 opacity-100' : '-translate-x-[calc(100%+1rem)] opacity-0'}`}
         >
           <div className="relative grid grid-cols-[1fr_1fr_auto] h-16 shrink-0" role="tablist">
             {[['shop', 'Shop'], ['explore', 'Media']].map(([key, label]) => (
@@ -211,7 +211,7 @@ export default function Header() {
                 onClick={() => setMenuTab(key)}
                 // The open tab in a dark cream, the other a pale one — unmistakably the one
                 // chosen; the other stays light.
-                className={`text-left px-5 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors ${menuTab === key ? 'bg-[#D6C3A3] text-ink' : 'bg-[#EFE8DC] text-graphite hover:text-ink'}`}
+                className={`text-left px-5 text-[10px] font-semibold uppercase tracking-[0.12em] transition-colors ${menuTab === key ? 'bg-[#D6C3A3] text-ink' : 'bg-[#EFE8DC] text-graphite hover:text-ink'}`}
               >
                 {label}
               </button>
@@ -221,13 +221,13 @@ export default function Header() {
             </button>
           </div>
 
-          <nav data-lenis-prevent className="relative min-h-0 overflow-y-auto px-5 py-7" aria-label={menuTab === 'shop' ? 'Shop' : 'Media'}>
+          <nav data-lenis-prevent className="relative min-h-0 overflow-y-auto px-5 py-8" aria-label={menuTab === 'shop' ? 'Shop' : 'Media'}>
             {/* Both tabs' lists sit in the same place, one over the other, and
                 only the open one shows: the box is always as tall as the
                 longer list, so switching tabs never changes its size. */}
             <div className="grid">
               <ul
-                className={`[grid-area:1/1] space-y-[18px] text-[11px] uppercase tracking-[0.12em] ${menuTab === 'shop' ? '' : 'invisible'}`}
+                className={`[grid-area:1/1] space-y-[22px] text-[10px] uppercase tracking-[0.12em] ${menuTab === 'shop' ? '' : 'invisible'}`}
                 aria-hidden={menuTab !== 'shop'}
                 data-menu-list="shop"
               >
@@ -277,7 +277,7 @@ export default function Header() {
                 })}
               </ul>
               <ul
-                className={`[grid-area:1/1] space-y-[18px] text-[11px] uppercase tracking-[0.12em] ${menuTab === 'explore' ? '' : 'invisible'}`}
+                className={`[grid-area:1/1] space-y-[22px] text-[10px] uppercase tracking-[0.12em] ${menuTab === 'explore' ? '' : 'invisible'}`}
                 // MEDIA's links sit under the MEDIA tab, the way SHOP's sit under SHOP.
                 style={{ paddingLeft: 'calc((100% - 16px) / 2)' }}
                 aria-hidden={menuTab !== 'explore'}
