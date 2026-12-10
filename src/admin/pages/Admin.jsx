@@ -82,7 +82,7 @@ import { dropKey } from '../lib/lookbook.js'
 import { isScheduled, launchLabel } from '../lib/schedule.js'
 import { stockMap, totalStock, LOW_STOCK_AT, starSizes } from '../lib/stock.js'
 import RestockStar from '../components/RestockStar.jsx'
-import { fetchWishlist, groupDemand } from '../lib/wishlist.js'
+import { fetchWishlist, groupDemand, deleteWishlistRows } from '../lib/wishlist.js'
 import { COURIERS, courierLabel, sendToCourier, syncCourierStatus } from '../lib/courier.js'
 import { whatsappLink, shopToCustomerMessage } from '../lib/whatsapp.js'
 import {
@@ -131,6 +131,7 @@ import SettingsManager from '../components/SettingsManager.jsx'
 import { playSound, soundForClick, soundForMessage, soundOn, setSoundOn, setCustomSounds } from '../lib/adminSounds.js'
 import { fetchSoundFiles, playableSounds } from '../lib/adminSoundFiles.js'
 import { hasDraft } from '../lib/useDraft.js'
+import { markAdminDevice } from '@/lib/analytics'
 import { pageHelp, PANEL_HELP } from '../lib/help.js'
 import '../styles/base.css'
 import './admin.css'
@@ -811,6 +812,8 @@ export default function Admin() {
         "Couldn't load orders. Make sure you ran the admin SQL policies in Supabase."
       )
     } else {
+      // Orders only load for the admin: this device's shop visits stop counting.
+      markAdminDevice()
       // The orders seen so far, so a refresh can tell when a new one came in.
       knownOrderIds.current = new Set(o.orders.map((x) => x.id))
     }
@@ -1430,11 +1433,44 @@ export default function Admin() {
     )
   }
 
+  // A return or exchange on an order — asked for, or done in Support →
+  // Returns — shows on its card. The order's own status stays as it is
+  // (delivered): the refund, the stock and the second parcel are already
+  // counted from the request itself, and "returned" means a parcel that
+  // never reached the customer.
+  const returnTags = useMemo(() => {
+    const m = new Map()
+    for (const r of returns) {
+      if (!r.order_id || r.status === 'rejected') continue
+      const list = m.get(r.order_id) || []
+      list.push(r)
+      m.set(r.order_id, list)
+    }
+    const tags = new Map()
+    for (const o of orders) {
+      const list = m.get(o.id)
+      if (!list) continue
+      const open = list.find((r) => r.status === 'open' || r.status === 'approved')
+      const done = list.filter((r) => r.status === 'resolved')
+      const did = (kind) => done.some((r) => (r.resolution?.action || r.kind) === kind)
+      const items = o.order_items || []
+      const back = items.reduce((a, it) => a + Number(it.returned_qty || 0), 0)
+      const all = back > 0 && items.every((it) => Number(it.returned_qty || 0) + Number(it.rejected_qty || 0) >= Number(it.ordered_qty ?? it.qty ?? 0)) // qty is what's left once loaded
+      let label = ''
+      if (did('refund')) label = all ? 'RETURNED' : 'PART RETURNED'
+      if (did('exchange')) label = label ? `${label} · EXCHANGED` : 'EXCHANGED'
+      if (open) label = label ? `${label} · ${open.kind === 'refund' ? 'RETURN' : 'EXCHANGE'} ASKED` : `${open.kind === 'refund' ? 'RETURN' : 'EXCHANGE'} ASKED`
+      if (label) tags.set(o.id, { label, open: Boolean(open) })
+    }
+    return tags
+  }, [returns, orders])
+
   const filteredOrders = useMemo(() => {
     const byStatus =
       statusFilter === 'all' ? orders
         : statusFilter === 'coming' ? orders.filter((o) => comingBackOf(o) > 0 || o.partial_check)
           : statusFilter === 'partly' ? orders.filter(isPartlyDelivered)
+            : statusFilter === 'returns' ? orders.filter((o) => returnTags.has(o.id))
             : orders.filter((o) => o.status === statusFilter)
 
     if (!search.trim()) return byStatus
@@ -1446,7 +1482,7 @@ export default function Admin() {
         o.customer_name.toLowerCase().includes(q) ||
         o.customer_phone.includes(q)
     )
-  }, [orders, search, statusFilter])
+  }, [orders, search, statusFilter, returnTags])
 
   // The sidebar drawer only exists on a phone width, but this runs on every
   // width rather than checking — closing a drawer that isn't open is a no-op.
@@ -1543,6 +1579,18 @@ export default function Admin() {
 
   // The mail itself is sent by the edge function, which reads the addresses
   // and marks them notified — no customer email passes through this page.
+  // Takes requests off the restock list — one email, or a whole line.
+  const [unwishing, setUnwishing] = useState(null)
+  async function handleUnwish(key, rows, what) {
+    if (!window.confirm(`Remove ${what} from the restock list? They won't get the back-in-stock email.`)) return
+    setUnwishing(key)
+    const { error } = await deleteWishlistRows(rows.map((r) => r.id))
+    setUnwishing(null)
+    if (error) return setLoadError("Couldn't remove that from the restock list — try again.")
+    const gone = new Set(rows.map((r) => r.id))
+    setWishRows((list) => list.filter((w) => !gone.has(w.id)))
+  }
+
   async function handleNotify(group) {
     setNotifying(group.key)
     const result = await sendRestockAlert(group.productId, group.size || null)
@@ -1740,6 +1788,7 @@ export default function Admin() {
     returned: stats.returned,
     cancelled: stats.cancelled,
     partly: orders.filter(isPartlyDelivered).length,
+    returns: returnTags.size,
     coming: orders.filter((o) => comingBackOf(o) > 0 || o.partial_check).length,
   }
 
@@ -2022,17 +2071,17 @@ export default function Admin() {
           {ordersSub === 'list' && (
           <section className="panel">
             <div className="chips mono">
-              {['all', ...STATUSES, 'partly', 'coming'].map((s) => (
+              {['all', ...STATUSES, 'partly', 'returns', 'coming'].map((s) => (
                 <button
                   key={s}
-                  title={s === 'coming' ? 'Pieces on their way back from a delivery — receive them when the parcel is in hand' : undefined}
+                  title={s === 'returns' ? 'Orders with a return or exchange — asked for, or done in Support → Returns' : s === 'coming' ? 'Pieces on their way back from a delivery — receive them when the parcel is in hand' : undefined}
                   className={`chip ${s} ${statusFilter === s ? 'on' : ''}`}
                   onClick={() => {
                     setStatusFilter(s)
                     setExpanded(null)
                   }}
                 >
-                  {s === 'all' ? 'ALL' : s === 'coming' ? 'COMING BACK' : s === 'partly' ? 'PARTLY DELIVERED' : s.toUpperCase()}
+                  {s === 'all' ? 'ALL' : s === 'returns' ? 'RETURN / EXCHANGE' : s === 'coming' ? 'COMING BACK' : s === 'partly' ? 'PARTLY DELIVERED' : s.toUpperCase()}
                   <span className="chip-count">{statusCounts[s]}</span>
                 </button>
               ))}
@@ -2097,6 +2146,9 @@ export default function Admin() {
                         <span className="risk-tag mono" title="On the block list (Orders → Security)">BLOCKED</span>
                       ) : risk.level === 'risk' && (
                         <span className="risk-tag mono" title="Refused or cancelled before — this number pays Tk 200 first on new orders">{risk.cancelled} CANCELLED</span>
+                      )}
+                      {returnTags.has(o.id) && (
+                        <span className={`ret-tag mono ${returnTags.get(o.id).open ? 'open' : ''}`}>{returnTags.get(o.id).label}</span>
                       )}
                       {comingBackOf(o) > 0 && (
                         <span className="ret-tag open mono">{comingBackOf(o)} COMING BACK</span>
@@ -2837,9 +2889,32 @@ export default function Admin() {
                       >
                         {notifying === g.key ? 'Sending…' : 'Email them'}
                       </button>
+                      <button
+                        className="wish-remove mono"
+                        disabled={unwishing === g.key}
+                        onClick={() => handleUnwish(g.key, g.rows, `all ${g.rows.length} waiting on ${g.name}${g.size ? ` (${g.size})` : ''}`)}
+                      >
+                        {unwishing === g.key ? 'Removing…' : 'Remove all'}
+                      </button>
                     </div>
                   </div>
-                  <div className="wish-emails mono">{g.emails.join(' · ')}</div>
+                  <div className="wish-emails mono">
+                    {g.rows.map((w) => (
+                      <span key={w.id} className="wish-email">
+                        {w.email}
+                        <button
+                          type="button"
+                          className="wish-x"
+                          disabled={unwishing === w.id}
+                          onClick={() => handleUnwish(w.id, [w], w.email)}
+                          aria-label={`Remove ${w.email}`}
+                          title={`Remove ${w.email}`}
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                  </div>
                 </div>
               ))}
             </div>
