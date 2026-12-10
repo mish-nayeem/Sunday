@@ -1,5 +1,5 @@
-/* Chart and table styles from PAUSE's overview (series colours, .ovc-table),
-   used by Marketing → Ad spend and Email campaigns. */
+/* Overview → Key stats and Sales trend (OverviewCharts.jsx). Series colours
+   are the validated reference palette's first five slots, light and dark. */
 
 .admin {
   --ovc-s1: #2a78d6;
