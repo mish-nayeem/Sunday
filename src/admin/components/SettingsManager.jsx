@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import AdminBox from './AdminBox.jsx'
+import AdminSoundsBox, { ShopSoundsBox } from './AdminSoundsBox.jsx'
 import { fetchShopNumbers, saveShopNumber } from '../lib/shopNumbers.js'
 
 // Admin → Website → Settings: the shop's numbers. Each is saved on its own;
@@ -85,6 +86,8 @@ export default function SettingsManager() {
           {note[f.key] && <p className="mono" style={{ fontSize: 11.5, margin: '8px 0 0' }}>{note[f.key]}</p>}
         </AdminBox>
       ))}
+      <ShopSoundsBox />
+      <AdminSoundsBox />
     </div>
   )
 }

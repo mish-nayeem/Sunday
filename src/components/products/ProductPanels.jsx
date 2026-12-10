@@ -10,6 +10,7 @@ import SizeChartPopup, { SizeTable } from '@/components/products/SizeChartPopup'
 import { flyToBag } from '@/lib/flyToBag';
 import { timeLeft } from '@/admin/lib/sales.js';
 import { joinWishlist, hasJoined, savedEmail } from '@/admin/lib/wishlist.js';
+import { playShopSound } from '@/lib/shopSounds';
 
 // The product page's two side columns, shared with the lookbook's look view
 // so buying from either looks and works the same: ProductInfo (name, price,
@@ -30,6 +31,7 @@ export function RestockForm({ product, size }) {
     e.preventDefault();
     setState('sending');
     const { error } = await joinWishlist({ product, size, email });
+    if (!error) playShopSound('wishlist');
     setState(error ? 'error' : 'done');
   };
 
@@ -342,6 +344,7 @@ export function useBuyPanel(product, { photoSelector = '[data-pdp-photo]', onAdd
   const requireSize = () => {
     if (size) return true;
     setSizeError(true);
+    playShopSound('error');
     return false;
   };
 
@@ -356,7 +359,7 @@ export function useBuyPanel(product, { photoSelector = '[data-pdp-photo]', onAdd
   };
 
   const pickSize = (s) => {
-    if (isSizeAvailable(product, s)) { setSize(s); setWaitSize(''); setSizeError(false); }
+    if (isSizeAvailable(product, s)) { if (s !== size) playShopSound('size'); setSize(s); setWaitSize(''); setSizeError(false); }
     else { setSize(''); setWishOpen(false); setWaitSize(waitSize === s ? '' : s); }
   };
 
@@ -501,7 +504,7 @@ export function useBuyPanel(product, { photoSelector = '[data-pdp-photo]', onAdd
       </button>
       <button
         type="button"
-        onClick={() => setWishlisted(toggleWishlist(product.id))}
+        onClick={() => { const on = toggleWishlist(product.id); if (on) playShopSound('wishlist'); setWishlisted(on); }}
         className="w-full pt-2 text-[13px] lg:text-[12px] underline underline-offset-4"
       >
         {wishlisted ? 'Saved to wishlist' : 'Save to wishlist'}

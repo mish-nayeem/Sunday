@@ -134,6 +134,8 @@ import CodeGate from '../components/CodeGate.jsx'
 import { isAdminEmail } from '@/lib/adminEmail'
 import ImagePeek from '../components/ImagePeek.jsx'
 import SettingsManager from '../components/SettingsManager.jsx'
+import { playSound, soundForClick, soundForMessage, soundOn, setSoundOn, setCustomSounds } from '../lib/adminSounds.js'
+import { fetchSoundFiles, playableSounds } from '../lib/adminSoundFiles.js'
 import { hasDraft } from '../lib/useDraft.js'
 import { pageHelp, PANEL_HELP } from '../lib/help.js'
 import '../styles/base.css'
@@ -592,6 +594,46 @@ export default function Admin() {
   const [peek, setPeek] = useState(null)
   const closePeek = useCallback(() => setPeek(null), [])
   const [theme, setTheme] = useState(savedTheme)
+  // Sounds (lib/adminSounds.js, as on PAUSE): on unless turned off beside
+  // the theme.
+  const [sound, setSound] = useState(soundOn)
+  useEffect(() => {
+    // A click: a tick, a pip for a switch, a whoosh for ✕ / delete.
+    let lastClick = 0
+    const onClick = (e) => {
+      lastClick = Date.now()
+      const name = soundForClick(e.target)
+      if (name) playSound(name)
+    }
+    // Soon after a click, a note saying it's saved chimes and an error thuds
+    // (only then, so opening the admin or a quiet refresh stays silent).
+    const heard = new WeakMap() // element → the text it last sounded for
+    const check = (el) => {
+      if (!el || el.nodeType !== 1 || heard.get(el) === el.textContent) return
+      const name = soundForMessage(el)
+      if (name) { heard.set(el, el.textContent); playSound(name) }
+    }
+    const mo = new MutationObserver((list) => {
+      if (Date.now() - lastClick > 4000) return
+      for (const m of list) {
+        if (m.type === 'characterData') check(m.target.parentElement)
+        for (const n of m.addedNodes) {
+          if (n.nodeType !== 1) { check(n.parentElement); continue }
+          check(n)
+          n.querySelectorAll?.('[class*="note"], [class*="banner"], [class*="err"], [role="alert"]').forEach(check)
+        }
+      }
+    })
+    document.addEventListener('click', onClick, true)
+    mo.observe(document.body, { childList: true, subtree: true, characterData: true })
+    return () => { document.removeEventListener('click', onClick, true); mo.disconnect() }
+  }, [])
+  // Sounds the admin uploaded (Website → Settings → Admin sounds) play
+  // instead of the built-in ones.
+  useEffect(() => {
+    if (!session) return
+    fetchSoundFiles().then(({ files }) => setCustomSounds(playableSounds(files))).catch(() => {})
+  }, [session])
   const [mini, setMini] = useState(savedMini)
   function toggleMini() {
     setMini((v) => {
@@ -839,6 +881,7 @@ export default function Admin() {
 
   // Pulled out of the effect so the product form can refresh the list after a
   // save or delete without duplicating the fetch logic.
+  const knownOrderIds = useRef(null)
   const reload = useCallback(async () => {
     setLoading(true)
     setLoadError('')
@@ -863,6 +906,9 @@ export default function Admin() {
       setLoadError(
         "Couldn't load orders. Make sure you ran the admin SQL policies in Supabase."
       )
+    } else {
+      // The orders seen so far, so a refresh can tell when a new one came in.
+      knownOrderIds.current = new Set(o.orders.map((x) => x.id))
     }
 
     setOrders(o.orders)
@@ -897,7 +943,13 @@ export default function Admin() {
     setRefreshing(true)
     const [o, r, ac] = await Promise.all([fetchOrders(), fetchReturns(), fetchAbandonedCarts()])
     setRefreshing(false)
-    if (!o.error) setOrders(o.orders)
+    if (!o.error) {
+      // A new order since the last look: its own chord.
+      const known = knownOrderIds.current
+      if (known && o.orders.some((x) => !known.has(x.id))) playSound('order')
+      knownOrderIds.current = new Set(o.orders.map((x) => x.id))
+      setOrders(o.orders)
+    }
     if (!r.error) setReturns(r.returns)
     if (!ac.error) setAbandonedCarts(ac.carts)
   }, [])
@@ -1947,6 +1999,7 @@ export default function Admin() {
               <kbd>Ctrl K</kbd>
             </button>
             </div>
+            <div className="theme-row">
             {THEMES.length > 1 && (
             <div className="theme-picker" role="radiogroup" aria-label="Dashboard theme">
               <span className="theme-picker-label">Theme</span>
@@ -1968,6 +2021,27 @@ export default function Admin() {
               ))}
             </div>
             )}
+            {/* Sounds on / off (remembered on this device); a chime when turned on. */}
+            <button
+              type="button"
+              data-no-sound
+              className={`sound-toggle ${sound ? 'on' : ''}`}
+              aria-pressed={sound}
+              aria-label={sound ? 'Sound on — turn off' : 'Sound off — turn on'}
+              title={sound ? 'Sound on' : 'Sound off'}
+              onClick={() => {
+                const next = !sound
+                setSoundOn(next)
+                setSound(next)
+                if (next) playSound('success')
+              }}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M11 5 6 9H3v6h3l5 4V5z" />
+                {sound ? <><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M18.5 5.5a9 9 0 0 1 0 13" /></> : <><path d="m16 9 5 6" /><path d="m21 9-5 6" /></>}
+              </svg>
+            </button>
+            </div>
             <div className="top-date mono">
               {new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
             </div>

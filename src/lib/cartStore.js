@@ -1,4 +1,5 @@
 import { metaTrack } from '@/lib/metaPixel';
+import { playShopSound } from '@/lib/shopSounds';
 // Simple cart + wishlist store using localStorage.
 // NOTE: This file was reconstructed from how it's called throughout the app
 // (Cart.jsx, Header.jsx, ProductDetail.jsx, Checkout.jsx, ProductCard.jsx,
@@ -53,6 +54,7 @@ function saveCart(cart) {
 }
 
 export function addToCart(product, size, quantity = 1) {
+  playShopSound('add');
   metaTrack('AddToCart', {
     content_ids: [String(product.id)],
     content_name: product.name,
@@ -111,6 +113,7 @@ export function changeCartItemSize(productId, oldSize, newSize) {
 }
 
 export function removeFromCart(productId, size) {
+  playShopSound('remove');
   const cart = getCart().filter((i) => !(i.productId === productId && i.size === size));
   saveCart(cart);
 }

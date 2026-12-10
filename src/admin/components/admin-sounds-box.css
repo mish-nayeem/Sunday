@@ -1,0 +1,29 @@
+/* Admin → Website → Settings → Admin sounds: one line per sound. */
+.snd-list { display: flex; flex-direction: column; }
+.snd-row {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px;
+  padding: 12px 10px; border-top: 1px solid var(--steel-line, #ddd); border-radius: 10px;
+  transition: background .15s;
+}
+.snd-row:first-child { border-top: 0; }
+.snd-row.drop { background: var(--paper-dim, #f2f2f2); outline: 1px dashed var(--steel); }
+.snd-what { display: flex; flex-direction: column; gap: 2px; min-width: 180px; }
+.snd-what b { font-size: 14px; }
+.snd-when { font-size: 11.5px; color: var(--steel); }
+.snd-file { font-size: 11.5px; overflow-wrap: anywhere; }
+.snd-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.snd-vol { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--steel); }
+.snd-vol input { width: 110px; accent-color: var(--cobalt); }
+.snd-note { flex-basis: 100%; margin: 0; font-size: 11.5px; }
+
+/* Shop sounds: the switch for every customer, above the moments. */
+.snd-master { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 4px 10px 12px; border-bottom: 1px solid var(--steel-line, #ddd); }
+.snd-master > span { font-size: 12.5px; font-weight: 600; }
+.snd-switch {
+  min-width: 58px; height: 28px; padding: 0 12px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--steel-line, #ccc); background: var(--paper-dim, #eee); color: var(--steel); font-size: 11.5px;
+}
+.snd-switch.on { background: var(--cobalt); border-color: var(--cobalt); color: #fff; }
+
+/* The ⓘ's first lines: which files, how big, how long. */
+.snd-tip-files { line-height: 1.6; }
