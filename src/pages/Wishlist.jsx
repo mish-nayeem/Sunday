@@ -25,9 +25,9 @@ export default function Wishlist() {
 
   return (
     <div className="min-h-screen">
-      <div className="bg-mist py-16 md:py-20 px-5 md:px-10">
+      {/* The page's title on the paper itself, no band of its own colour. */}
+      <div className="py-16 md:py-20 px-5 md:px-10" data-page-head>
         <div className="max-w-[1440px] mx-auto text-center">
-          <p className="text-[11px] tracking-[0.3em] uppercase text-sand mb-3">Saved For Later</p>
           <h1 className="text-3xl md:text-4xl font-light tracking-wide">Your Wishlist</h1>
         </div>
       </div>
