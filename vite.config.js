@@ -33,7 +33,7 @@ export default defineConfig(({ command, mode }) => {
       this.emitFile({
         type: 'asset',
         fileName: 'og-config.json',
-        source: JSON.stringify({ url: (env.VITE_SUPABASE_URL || '').replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, ''), key: env.VITE_SUPABASE_ANON_KEY || '' }),
+        source: JSON.stringify({ url: (env.VITE_SUPABASE_URL || '').replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, ''), key: env.VITE_SUPABASE_ANON_KEY || '', imageCdnHost: env.VITE_IMAGE_CDN_HOST || '' }),
       })
     },
   }

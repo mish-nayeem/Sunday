@@ -1,6 +1,7 @@
 import { withSecurityHeaders } from './security-headers.js';
 import { cleanShortLinks, cleanSlug } from '../src/lib/shortLinkRules.js';
 import { canonicalPath } from '../src/lib/canonical.js';
+import { metaCatalog } from './metaCatalog.js';
 
 // Link previews for shared product and lookbook pages.
 //
@@ -46,6 +47,8 @@ async function handle(request, env, ctx) {
   const url = new URL(request.url);
   if (request.method === 'GET' && url.pathname === '/robots.txt') return robots(url);
   if (request.method === 'GET' && url.pathname === '/sitemap.xml') return sitemap(url, env);
+  // The products for Meta's catalog ads (worker/metaCatalog.js).
+  if (url.pathname === '/meta-catalog.csv') return metaCatalog(request, url, env, ctx);
   // Short links (sundayclothin.com/ig): on to where they point.
   if (request.method === 'GET') {
     const short = await shortLinkFor(url, env, ctx);
