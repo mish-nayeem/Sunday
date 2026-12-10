@@ -117,7 +117,7 @@ export default function SearchOverlay({ open, onClose }) {
                 {latest.products.length > 0 && (
                   <>
                     <p className="text-[11px] uppercase tracking-[0.14em] text-graphite mt-5 mb-2.5">Just in</p>
-                    <div className="grid grid-cols-3 sm:grid-cols-6 gap-x-3 gap-y-4 max-w-3xl">
+                    <div className="grid grid-cols-3 sm:grid-cols-6 gap-x-1.5 gap-y-4 max-w-3xl">
                       {latest.products.map((p) => (
                         <Link key={p.id} to={`/product/${p.id}`} onClick={onClose} className="group">
                           <div className="aspect-[4/5] bg-stone mb-1.5 overflow-hidden">
@@ -138,7 +138,7 @@ export default function SearchOverlay({ open, onClose }) {
             <p className="text-[13px] text-graphite">Nothing matches “{q}”. Try a product type like shirt or polo.</p>
           ) : (
             <>
-              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-x-3 gap-y-6">
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-x-1.5 gap-y-6">
                 {results.map((p) => (
                   <Link key={p.id} to={`/product/${p.id}`} onClick={onClose} className="group">
                     <div className="aspect-[4/5] bg-stone mb-2 overflow-hidden">
