@@ -25,9 +25,6 @@ import {
   movesByItem,
   orderExited,
   COD_FEE_RATE,
-  dailySeries,
-  monthlySeries,
-  salesByAttribution,
   topProducts,
   customerIndex,
   lookupCustomer,
@@ -91,17 +88,13 @@ import { whatsappLink, shopToCustomerMessage } from '../lib/whatsapp.js'
 import {
   IconTag,
   IconBox,
-  IconTruck,
   IconCheck,
-  IconX,
-  IconCash,
   IconSearch,
   IconChevron,
   IconExternal,
   IconLogout,
   IconTrend,
   IconStar,
-  IconClock,
   IconChat,
   IconImage,
   IconGrid,
@@ -129,6 +122,7 @@ import { cartFollowUp, pieceName } from '../lib/cartFollowUp.js'
 import NoticeCenter from '../components/NoticeCenter.jsx'
 import InfoTip from '../components/InfoTip.jsx'
 import EyeToggle from '../components/EyeToggle.jsx'
+import { KeyStats, SalesTrend, OrderSources } from '../components/OverviewCharts.jsx'
 import OrderBulkBar from '../components/OrderBulkBar.jsx'
 import CodeGate from '../components/CodeGate.jsx'
 import { isAdminEmail } from '@/lib/adminEmail'
@@ -376,95 +370,6 @@ function OrderSheetFrame({ onClose, children }) {
       <aside className="osheet" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} data-lenis-prevent>
         {children}
       </aside>
-    </div>
-  )
-}
-
-// Inline sparkline — avoids pulling in a charting library for one graph.
-function Sparkline({ series }) {
-  const w = 620
-  const h = 150
-  const pad = 6
-  const max = Math.max(1, ...series.map((d) => d.value))
-
-  const pts = series.map((d, i) => {
-    const x = pad + (i / Math.max(1, series.length - 1)) * (w - pad * 2)
-    const y = h - pad - (d.value / max) * (h - pad * 2)
-    return [x, y]
-  })
-
-  const line = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ')
-  const area = `${line} L ${pts[pts.length - 1][0].toFixed(1)} ${h - pad} L ${pts[0][0].toFixed(1)} ${h - pad} Z`
-
-  return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="spark" preserveAspectRatio="none">
-      <path d={area} fill="var(--cobalt)" fillOpacity="0.08" />
-      <path d={line} fill="none" stroke="var(--cobalt)" strokeWidth="1.8" />
-      {pts.map((p, i) => (
-        <circle key={i} cx={p[0]} cy={p[1]} r="2.2" fill="var(--cobalt)" />
-      ))}
-    </svg>
-  )
-}
-
-// Vertical bars, one measure at a time — the toggle swaps which measure is
-// drawn rather than adding a second axis, so the heights stay comparable.
-function MonthBars({ series, metric, format }) {
-  const max = Math.max(1, ...series.map((d) => d[metric]))
-
-  return (
-    <div className="bars">
-      <div className="bars-max mono">{format(max)}</div>
-      <div className="bars-plot">
-        {series.map((d) => {
-          const value = d[metric]
-          // A month that sold something keeps a visible stub even when it is
-          // dwarfed by the best month; a month with nothing stays empty.
-          const height = value > 0 ? Math.max(2, (value / max) * 100) : 0
-
-          return (
-            <div className="bar-col" key={d.key}>
-              <div className="bar-track">
-                {/* The read-out hangs off the top of the bar itself, so it
-                    always points at the value it belongs to. */}
-                <div className="bar-fill" style={{ height: `${height}%` }}>
-                  <div className="bar-tip mono">
-                    {d.label} {d.year} · {format(value)}
-                    <span className="dim"> · {d.orders} order{d.orders === 1 ? '' : 's'}</span>
-                  </div>
-                </div>
-              </div>
-              <div className="bar-x mono">{d.label}</div>
-            </div>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
-// Horizontal bars for named buckets (drops, categories) — those labels are
-// words, not dates, so each gets its own line instead of a cramped column head.
-function RankBars({ rows, empty, accent, countKey = 'units', countLabel = 'pcs' }) {
-  if (rows.length === 0) return <div className="empty mono">{empty}</div>
-
-  const max = Math.max(1, ...rows.map((r) => r[countKey]))
-
-  return (
-    <div className={`hbars ${accent || ''}`}>
-      {rows.map((r) => (
-        <div className="hbar" key={r.name}>
-          <div className="hbar-top">
-            <span className="hbar-name">{r.name}</span>
-            <span className="hbar-val mono">
-              {r[countKey]} {countLabel}<span className="dim"> · {taka(r.value)}</span>
-            </span>
-          </div>
-          <div className="hbar-track">
-            <div className="hbar-fill" style={{ width: `${Math.max(2, (r[countKey] / max) * 100)}%` }} />
-          </div>
-        </div>
-      ))}
     </div>
   )
 }
@@ -722,7 +627,6 @@ export default function Admin() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
   const [statusFilter, setStatusFilter] = useState('all')
-  const [monthMetric, setMonthMetric] = useState('units')
   const [editing, setEditing] = useState(null) // null | 'new' | product row
   // "+ Add another colour": the product the new colour is copied from.
   const [copyFrom, setCopyFrom] = useState(null)
@@ -970,9 +874,6 @@ export default function Admin() {
 
 
   const stats = useMemo(() => computeStats(orders), [orders])
-  const series = useMemo(() => dailySeries(orders, 14), [orders])
-  const months = useMemo(() => monthlySeries(orders, 6), [orders])
-  const byAttribution = useMemo(() => salesByAttribution(orders), [orders])
   const top = useMemo(() => topProducts(orders, 5), [orders])
   const demand = useMemo(() => groupDemand(wishRows), [wishRows])
   const customers = useMemo(() => customerIndex(orders), [orders])
@@ -1830,8 +1731,6 @@ export default function Admin() {
     return <Navigate to="/login?next=/admin" replace />
   }
 
-  const windowValue = series.reduce((s, d) => s + d.value, 0)
-  const windowOrders = series.reduce((s, d) => s + d.orders, 0)
 
   const statusCounts = {
     all: orders.length,
@@ -2086,138 +1985,11 @@ export default function Admin() {
             )}
             {overviewSub === 'today' && <div style={{ marginTop: 'var(--gap)' }}><UsageBox /></div>}
 
-            {overviewSub === 'stats' && (
-              <>
-            <div className="stat-row three">
-              <StatCard
-                icon={<IconBox />}
-                label="TOTAL ORDERS"
-                value={stats.totalOrders}
-                onClick={() => openOrders('all')}
-                cta="All orders"
-              />
-              <StatCard
-                icon={<IconTag />}
-                label="PIECES SOLD"
-                value={stats.unitsSold}
-                note="Units across every order that wasn't cancelled"
-              />
-              <StatCard
-                icon={<IconCash />}
-                tone="good"
-                label="REVENUE"
-                value={taka(stats.revenue)}
-                note={`After the courier's ${Math.round(COD_FEE_RATE * 100)}%${stats.returnLoss ? ` and ${taka(stats.returnLoss)} of unpaid return charges` : ''} · ${taka(stats.openValue)} still to come in`}
-              />
-            </div>
+            {overviewSub === 'stats' && <KeyStats orders={orders} onOpenOrders={openOrders} />}
 
-            <div className="stat-row four">
-              <StatCard
-                icon={<IconClock />}
-                tone="warn"
-                label="PENDING"
-                value={stats.pending}
-                onClick={() => openOrders('pending')}
-              />
-              <StatCard
-                icon={<IconTruck />}
-                tone="warn"
-                label="SHIPPED"
-                value={stats.shipped}
-                onClick={() => openOrders('shipped')}
-              />
-              <StatCard
-                icon={<IconCheck />}
-                tone="good"
-                label="DELIVERED"
-                value={stats.delivered}
-                onClick={() => openOrders('delivered')}
-              />
-              <StatCard
-                icon={<IconX />}
-                tone="bad"
-                label="CANCELLED"
-                value={stats.cancelled}
-                onClick={() => openOrders('cancelled')}
-              />
-            </div>
-              </>
-            )}
+            {overviewSub === 'trend' && <SalesTrend orders={orders} products={products} />}
 
-            {overviewSub === 'trend' && (
-              <>
-            <section className="panel">
-              <div className="panel-head">
-                <div>
-                  <div className="panel-label mono"><IconTrend width="13" height="13" />SALES BY MONTH<InfoTip>{PANEL_HELP['SALES BY MONTH']}</InfoTip></div>
-                  <div className="panel-note" style={{ marginTop: '6px' }}>
-                    {monthMetric === 'units'
-                      ? 'Pieces sold each month, last 6 months.'
-                      : 'Value of the orders placed each month, last 6 months.'}
-                  </div>
-                </div>
-                <div className="toggle mono">
-                  <button
-                    className={monthMetric === 'units' ? 'on' : ''}
-                    onClick={() => setMonthMetric('units')}
-                  >
-                    PIECES
-                  </button>
-                  <button
-                    className={monthMetric === 'value' ? 'on' : ''}
-                    onClick={() => setMonthMetric('value')}
-                  >
-                    REVENUE
-                  </button>
-                </div>
-              </div>
-              <MonthBars
-                series={months}
-                metric={monthMetric}
-                format={(v) => (monthMetric === 'value' ? taka(v) : `${v} pcs`)}
-              />
-            </section>
-              </>
-            )}
-
-            {overviewSub === 'recent' && (
-            <section className="panel">
-              <div className="panel-label mono" style={{ marginBottom: '6px' }}>
-                <IconTrend width="13" height="13" />ORDERS BY SOURCE
-              <InfoTip>{PANEL_HELP['ORDERS BY SOURCE']}</InfoTip></div>
-              <div className="panel-note" style={{ marginBottom: '18px' }}>
-                Where each order's link came from — reel, story or bio, tagged with
-                ?utm_source. Orders with no tag were typed in or bookmarked directly.
-              </div>
-              <RankBars
-                rows={byAttribution}
-                empty="No orders yet."
-                accent="cobalt"
-                countKey="orders"
-                countLabel="orders"
-              />
-            </section>
-            )}
-
-            {overviewSub === 'trend' && (
-            <section className="panel">
-              <div className="panel-head">
-                <div>
-                  <div className="panel-label mono"><IconCash width="13" height="13" />DAILY MOMENTUM<InfoTip>{PANEL_HELP['DAILY MOMENTUM']}</InfoTip></div>
-                  <div className="panel-note" style={{ marginTop: '6px' }}>
-                    {windowOrders} order{windowOrders === 1 ? '' : 's'} placed in the last 14 days ·{' '}
-                    {taka(windowValue)}
-                  </div>
-                </div>
-                <div className="panel-tag mono"><IconTrend width="13" height="13" />14 DAYS</div>
-              </div>
-              <Sparkline series={series} />
-              <div className="spark-axis mono">
-                <span>{shortDate(series[0].date.toISOString())}</span>
-                <span>{shortDate(series[series.length - 1].date.toISOString())}</span>
-              </div>
-            </section>
-            )}
+            {overviewSub === 'recent' && <OrderSources orders={orders} />}
 
           </div>
         )}
