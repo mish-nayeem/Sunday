@@ -8,8 +8,10 @@ import {
   ensureShopCategory,
   seedDefaultRows,
   markMenuCustom,
+  fetchMenuOptions,
+  saveMenuOptions,
 } from '../lib/navCategories.js'
-import { linkChoices, rowLink, dropOf, lookbookLink, categoryOptions, categoryKey, DEFAULT_SHOP } from '@/lib/menus'
+import { linkChoices, rowLink, dropOf, lookbookLink, categoryOptions, categoryKey, DEFAULT_SHOP, SHOP_EXTRAS, arrangeShop, extraOn } from '@/lib/menus'
 import { IconX } from './Icons.jsx'
 import AdminBox from './AdminBox.jsx'
 import InfoTip from './InfoTip.jsx'
@@ -21,7 +23,7 @@ const NEW_CATEGORY = '__new_category'
 const TABS = {
   shop: {
     title: 'SHOP TAB',
-    intro: 'The SHOP tab of the side menu (☰ at the top left of the site): links to all products, new arrivals, categories — whatever you put here, in this order. Under them the site adds SHOP BY COLLECTION by itself: hovering it lists your drops (the MEDIA rows), each opening that drop’s products.',
+    intro: 'The SHOP tab of the side menu (☰ at the top left of the site), as one list in this order: your rows (all products, new arrivals, categories…) and the menu’s own items — SHOP BY COLLECTION (lists your drops, each opening that drop’s products), WISHLIST, TRACK AN ORDER and RETURNS AND EXCHANGES. Move any of them up or down; a new row goes to the bottom.',
     empty: `Nothing here yet, so the site shows the default list: ${DEFAULT_SHOP.map((d) => d.label).join(', ')}.`,
   },
   drops: {
@@ -46,11 +48,15 @@ export default function MenuManager({ menu, drops = [], products = [] }) {
   const [error, setError] = useState('')
   const [confirmId, setConfirmId] = useState(null)
   const [draft, setDraft] = useState({ label: '', link: menu === 'drops' && drops[0] ? lookbookLink(drops[0]) : '/shop' })
+  // SHOP only: the menu's own items and the order of the whole list
+  // (site_settings 'menu_options').
+  const [options, setOptions] = useState(null)
 
   async function load() {
     const { categories, error } = await fetchAllNavCategories(menu)
     if (error) setError(`Couldn't load the ${config.title} — has the side-menu migration run in Supabase? (${error.message})`)
     setRows(categories)
+    if (menu === 'shop') setOptions((await fetchMenuOptions()).options)
     setLoading(false)
     // Rows of its own: from now on hiding them all leaves the tab empty.
     if (categories.length) markMenuCustom(menu)
@@ -99,6 +105,64 @@ export default function MenuManager({ menu, drops = [], products = [] }) {
     run(() => reorderNavCategories(next))
   }
 
+  // SHOP: rows and the menu's own items in one list, in the saved order.
+  const removedExtras = new Set(options?.removed || [])
+  const shopEntries = menu === 'shop' && options
+    ? arrangeShop((rows.length ? rows.map((r) => `row:${r.id}`) : DEFAULT_SHOP.map((d) => `def:${d.key}`)), options.order)
+      .filter((k) => !removedExtras.has(k))
+    : []
+  const rowById = new Map(rows.map((r) => [`row:${r.id}`, r]))
+
+  // Saves the menu options as they are now in the database with `fn` applied,
+  // so two boxes saving close together don't undo each other.
+  const changeOptions = (fn) => run(async () => {
+    const { options: now, error } = await fetchMenuOptions()
+    if (error) return { error }
+    return saveMenuOptions(fn(now))
+  })
+
+  // ↑ ↓ in SHOP: the new order of the whole list, rows' own order to match.
+  function moveEntry(i, dir) {
+    run(async () => {
+      let keys = [...shopEntries]
+      let seeded = null
+      // Still the default list: written out as rows first, each default's
+      // place taken by its new row.
+      if (!rows.length) {
+        const { rows: made, error } = await seedDefaultRows(menu, drops)
+        if (error) return { error }
+        const byLink = new Map(made.map((r) => [r.link, r]))
+        keys = keys.map((k) => {
+          if (!k.startsWith('def:')) return k
+          const d = DEFAULT_SHOP.find((x) => `def:${x.key}` === k)
+          const r = d && byLink.get(d.to)
+          return r ? `row:${r.id}` : k
+        })
+        seeded = made
+      }
+      ;[keys[i], keys[i + dir]] = [keys[i + dir], keys[i]]
+      const { options: now, error } = await fetchMenuOptions()
+      if (error) return { error }
+      // Removed items keep their place at the end, for Restore.
+      const order = [...keys, ...[...(now.removed || [])].filter((k) => !keys.includes(k))]
+      const saved = await saveMenuOptions({ ...now, order })
+      if (saved.error) return saved
+      const all = new Map([...(seeded || rows)].map((r) => [`row:${r.id}`, r]))
+      return reorderNavCategories(keys.filter((k) => all.has(k)).map((k) => all.get(k)))
+    })
+  }
+  const toggleExtra = (key) => changeOptions((now) => {
+    const [a, b] = key.split('.')
+    const on = !extraOn(now, key)
+    return b ? { ...now, [a]: { ...now[a], [b]: on } } : { ...now, [a]: on }
+  })
+  const removeExtra = (key) => changeOptions((now) => {
+    const [a, b] = key.split('.')
+    const off = b ? { ...now, [a]: { ...now[a], [b]: false } } : { ...now, [a]: false }
+    return { ...off, removed: [...new Set([...(now.removed || []), key])] }
+  })
+  const restoreExtra = (key) => changeOptions((now) => ({ ...now, removed: (now.removed || []).filter((k) => k !== key) }))
+
   // The drops products carry that the EXPLORE tab doesn't list yet.
   const missingDrops = useMemo(() => {
     if (menu !== 'drops') return []
@@ -139,10 +203,57 @@ export default function MenuManager({ menu, drops = [], products = [] }) {
     )
   }
 
+  // SHOP as a shopper sees it: the shown rows and items, in order.
+  const shopPreview = shopEntries.map((k) => {
+    if (k.startsWith('row:')) { const r = rowById.get(k); return r?.active ? r.label : null }
+    if (k.startsWith('def:')) return DEFAULT_SHOP.find((x) => `def:${x.key}` === k)?.label.toUpperCase() || null
+    const e = SHOP_EXTRAS.find((x) => x.key === k)
+    return e && extraOn(options, k) ? e.label : null
+  }).filter(Boolean)
+
+  // One row of the list: its words, where it goes, ↑ ↓, Showing/Hidden, ✕.
+  const rowView = (r, i, count, mover) => {
+    const link = rowLink(r)
+    return (
+      <div className={`mm-row ${r.active ? '' : 'off'}`} key={r.id}>
+        <span className="cm-pos mono">{i + 1}</span>
+        <input className="cm-name mono" defaultValue={r.label} aria-label="Words on the menu"
+          onBlur={(e) => {
+            const v = e.target.value.trim().toUpperCase()
+            if (v && v !== r.label) run(() => updateNavCategory(r.id, { label: v }))
+          }} />
+        <span className="mm-link">
+          {linkSelect(link, (next) => next && next !== link && run(() => updateNavCategory(r.id, { link: next })), 'Goes to')}
+          {!choices.some(([v]) => v === link) && (
+            <input className="ab-input mono" defaultValue={link} aria-label="Link"
+              onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== link) run(() => updateNavCategory(r.id, { link: v })) }} />
+          )}
+        </span>
+        <span className="cm-tools">
+          <button type="button" className="ab-tool" onClick={() => mover(i, -1)} disabled={i === 0 || busy} aria-label="Up">↑</button>
+          <button type="button" className="ab-tool" onClick={() => mover(i, 1)} disabled={i === count - 1 || busy} aria-label="Down">↓</button>
+          <button type="button" className={`ab-switch mono ${r.active ? 'on' : ''}`} onClick={() => run(() => updateNavCategory(r.id, { active: !r.active }))} disabled={busy}>
+            {r.active ? 'Showing' : 'Hidden'}
+          </button>
+          {confirmId === r.id ? (
+            <span className="ab-confirm mono">
+              <button type="button" className="ab-yes" onClick={() => { setConfirmId(null); run(() => deleteNavCategory(r.id)) }}>Delete</button>
+              <button type="button" className="ab-no" onClick={() => setConfirmId(null)}>No</button>
+            </span>
+          ) : (
+            <button type="button" className="ab-tool danger" onClick={() => setConfirmId(r.id)} aria-label="Delete">
+              <IconX width="12" height="12" />
+            </button>
+          )}
+        </span>
+      </div>
+    )
+  }
+
   return (
     <AdminBox
       title={config.title}
-      side={loading ? '' : rows.length ? `${visible.length} showing${rows.length > visible.length ? ` · ${rows.length - visible.length} hidden` : ''}` : `${defaults.length} showing · default list`}
+      side={loading ? '' : menu === 'shop' && options ? `${shopPreview.length} of ${shopEntries.length} showing` : rows.length ? `${visible.length} showing${rows.length > visible.length ? ` · ${rows.length - visible.length} hidden` : ''}` : `${defaults.length} showing · default list`}
       tip={
         <>
           <p>{config.intro}</p>
@@ -160,9 +271,11 @@ export default function MenuManager({ menu, drops = [], products = [] }) {
           <span className={menu === 'drops' ? 'on' : ''}>MEDIA</span>
         </div>
         <div className={`mm-preview-list mono ${menu === 'drops' ? 'right' : ''}`}>
-          {rows.length
-            ? (visible.length ? visible.map((r) => <span key={r.id}>{r.label}</span>) : <em>Everything is hidden — this tab shows empty.</em>)
-            : (defaults.length ? defaults.map((d) => <span key={d.link}>{d.label}</span>) : <em>{config.empty}</em>)}
+          {menu === 'shop' && options
+            ? (shopPreview.length ? shopPreview.map((l, i) => <span key={`${l}-${i}`}>{l}</span>) : <em>Everything is hidden — this tab shows empty.</em>)
+            : rows.length
+              ? (visible.length ? visible.map((r) => <span key={r.id}>{r.label}</span>) : <em>Everything is hidden — this tab shows empty.</em>)
+              : (defaults.length ? defaults.map((d) => <span key={d.link}>{d.label}</span>) : <em>{config.empty}</em>)}
         </div>
       </div>
 
@@ -203,7 +316,7 @@ export default function MenuManager({ menu, drops = [], products = [] }) {
       )}
 
       {loading && <div className="ab-empty mono">Loading…</div>}
-      {!loading && rows.length === 0 && (
+      {!loading && rows.length === 0 && menu !== 'shop' && (
         <>
           <div className="ab-empty mono">{config.empty} Switch any of them to Hidden to take it off.</div>
           <div className="cm-list">
@@ -221,45 +334,75 @@ export default function MenuManager({ menu, drops = [], products = [] }) {
         </>
       )}
 
-      <div className="cm-list">
-        {rows.map((r, i) => {
-          const link = rowLink(r)
-          return (
-            <div className={`mm-row ${r.active ? '' : 'off'}`} key={r.id}>
-              <span className="cm-pos mono">{i + 1}</span>
-              <input className="cm-name mono" defaultValue={r.label} aria-label="Words on the menu"
-                onBlur={(e) => {
-                  const v = e.target.value.trim().toUpperCase()
-                  if (v && v !== r.label) run(() => updateNavCategory(r.id, { label: v }))
-                }} />
-              <span className="mm-link">
-                {linkSelect(link, (next) => next && next !== link && run(() => updateNavCategory(r.id, { link: next })), 'Goes to')}
-                {!choices.some(([v]) => v === link) && (
-                  <input className="ab-input mono" defaultValue={link} aria-label="Link"
-                    onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== link) run(() => updateNavCategory(r.id, { link: v })) }} />
-                )}
-              </span>
-              <span className="cm-tools">
-                <button type="button" className="ab-tool" onClick={() => move(i, -1)} disabled={i === 0 || busy} aria-label="Up">↑</button>
-                <button type="button" className="ab-tool" onClick={() => move(i, 1)} disabled={i === rows.length - 1 || busy} aria-label="Down">↓</button>
-                <button type="button" className={`ab-switch mono ${r.active ? 'on' : ''}`} onClick={() => run(() => updateNavCategory(r.id, { active: !r.active }))} disabled={busy}>
-                  {r.active ? 'Showing' : 'Hidden'}
-                </button>
-                {confirmId === r.id ? (
-                  <span className="ab-confirm mono">
-                    <button type="button" className="ab-yes" onClick={() => { setConfirmId(null); run(() => deleteNavCategory(r.id)) }}>Delete</button>
-                    <button type="button" className="ab-no" onClick={() => setConfirmId(null)}>No</button>
+      {menu === 'shop' ? (
+        <div className="cm-list">
+          {shopEntries.map((k, i) => {
+            const count = shopEntries.length
+            if (k.startsWith('row:')) return rowById.has(k) ? rowView(rowById.get(k), i, count, moveEntry) : null
+            const arrows = (
+              <>
+                <button type="button" className="ab-tool" onClick={() => moveEntry(i, -1)} disabled={i === 0 || busy} aria-label="Up">↑</button>
+                <button type="button" className="ab-tool" onClick={() => moveEntry(i, 1)} disabled={i === count - 1 || busy} aria-label="Down">↓</button>
+              </>
+            )
+            if (k.startsWith('def:')) {
+              const d = DEFAULT_SHOP.find((x) => `def:${x.key}` === k)
+              if (!d) return null
+              return (
+                <div className="mm-row" key={k}>
+                  <span className="cm-pos mono">{i + 1}</span>
+                  <span className="cm-name mono">{d.label.toUpperCase()}</span>
+                  <span className="mm-link mono dim">{d.to}</span>
+                  <span className="cm-tools">
+                    {arrows}
+                    <button type="button" className="ab-switch mono on" onClick={() => hideDefault(d.to)} disabled={busy}>Showing</button>
                   </span>
-                ) : (
-                  <button type="button" className="ab-tool danger" onClick={() => setConfirmId(r.id)} aria-label="Delete">
-                    <IconX width="12" height="12" />
+                </div>
+              )
+            }
+            const extra = SHOP_EXTRAS.find((e) => e.key === k)
+            if (!extra) return null
+            const on = extraOn(options, k)
+            return (
+              <div className={`mm-row ${on ? '' : 'off'}`} key={k} data-extra={k}>
+                <span className="cm-pos mono">{i + 1}</span>
+                <span className="cm-name mono">{extra.label}</span>
+                <span className="mm-link mono dim">{extra.where}</span>
+                <span className="cm-tools">
+                  {arrows}
+                  <button type="button" className={`ab-switch mono ${on ? 'on' : ''}`} onClick={() => toggleExtra(k)} disabled={busy}>
+                    {on ? 'Showing' : 'Hidden'}
                   </button>
-                )}
-              </span>
+                  {confirmId === k ? (
+                    <span className="ab-confirm mono">
+                      <button type="button" className="ab-yes" disabled={busy} onClick={() => { setConfirmId(null); removeExtra(k) }}>Remove</button>
+                      <button type="button" className="ab-no" onClick={() => setConfirmId(null)}>No</button>
+                    </span>
+                  ) : (
+                    <button type="button" className="ab-tool danger" onClick={() => setConfirmId(k)} disabled={busy} aria-label={`Remove ${extra.label}`}>
+                      <IconX width="12" height="12" />
+                    </button>
+                  )}
+                </span>
+              </div>
+            )
+          })}
+          {SHOP_EXTRAS.some((e) => removedExtras.has(e.key)) && (
+            <div className="mm-removed mono">
+              <span className="dim">Removed:</span>
+              {SHOP_EXTRAS.filter((e) => removedExtras.has(e.key)).map((e) => (
+                <button key={e.key} type="button" className="ab-tool" disabled={busy} onClick={() => restoreExtra(e.key)} aria-label={`Restore ${e.label}`}>
+                  ↺ {e.label}
+                </button>
+              ))}
             </div>
-          )
-        })}
-      </div>
+          )}
+        </div>
+      ) : (
+        <div className="cm-list">
+          {rows.map((r, i) => rowView(r, i, rows.length, move))}
+        </div>
+      )}
     </AdminBox>
   )
 }

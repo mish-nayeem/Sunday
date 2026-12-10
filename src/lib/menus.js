@@ -91,7 +91,36 @@ export const DEFAULT_MENU_OPTIONS = {
   shopByCollection: true,
   links: { wishlist: true, track: true, returns: true },
   removed: [],
+  order: [],
 };
+
+// The SHOP tab's own items besides its rows, in the same list as the rows
+// and in the order the admin sets (Admin → Side menu → SHOP TAB).
+export const SHOP_EXTRAS = [
+  { key: 'shopByCollection', label: 'SHOP BY COLLECTION', where: 'Opens to list the drops' },
+  { key: 'links.wishlist', label: 'WISHLIST', where: '/wishlist', to: '/wishlist' },
+  { key: 'links.track', label: 'TRACK AN ORDER', where: '/order-tracking', to: '/order-tracking' },
+  { key: 'links.returns', label: 'RETURNS AND EXCHANGES', where: '/support/portal', to: '/support/portal' },
+];
+
+// Is this extra switched on (and not removed)?
+export function extraOn(options, key) {
+  if ((options?.removed || []).includes(key)) return false;
+  return key.split('.').reduce((v, k) => v?.[k], options) !== false;
+}
+
+// The SHOP list in the admin's order: `keys` are the rows' order keys
+// ('row:<id>', or 'def:<key>' for the default list) in their own order,
+// then the extras. Anything the saved order doesn't name yet keeps its
+// place: rows before the extras, as the menu always was.
+export function arrangeShop(rowKeys, order = []) {
+  const base = [...rowKeys, ...SHOP_EXTRAS.map((e) => e.key)];
+  const at = new Map((order || []).map((k, i) => [k, i]));
+  return base
+    .map((k, i) => ({ k, rank: at.has(k) ? at.get(k) : (order || []).length + i }))
+    .sort((a, b) => a.rank - b.rank)
+    .map((x) => x.k);
+}
 export function menuOptionsOf(value) {
   const v = value && typeof value === 'object' ? value : {};
   return {
@@ -101,6 +130,8 @@ export function menuOptionsOf(value) {
     // Items the admin removed with ✕ in Admin → Side menu → More in the
     // menu: hidden on the site, and off that list until restored.
     removed: Array.isArray(v.removed) ? v.removed.filter((k) => typeof k === 'string') : [],
+    // The SHOP tab's order, rows and extras together (arrangeShop).
+    order: Array.isArray(v.order) ? v.order.filter((k) => typeof k === 'string') : [],
   };
 }
 
@@ -122,7 +153,7 @@ async function loadMenus() {
   const lookHidden = new Set((Array.isArray(hiddenRow?.value) ? hiddenRow.value : []).map((n) => String(n).trim().replace(/\s+/g, ' ').toLowerCase()));
   const toItem = (r) => {
     const to = rowLink(r);
-    return { key: `${r.menu}-${r.id}`, label: rowLabel(r), to, drop: r.menu === 'drops' ? dropOf(to) : '' };
+    return { key: `${r.menu}-${r.id}`, orderKey: `row:${r.id}`, label: rowLabel(r), to, drop: r.menu === 'drops' ? dropOf(to) : '' };
   };
   const shopRows = (rows || []).filter((r) => r.menu === 'shop');
   const exploreRows = (rows || []).filter((r) => r.menu === 'drops');
@@ -139,7 +170,7 @@ async function loadMenus() {
   const shown = (item) => !(dropOf(item.to) && hiddenDrops.has(dropKeyOf(dropOf(item.to))));
 
   cached = {
-    shop: (shopRows.length || options.custom.shop ? shopRows.map(toItem) : DEFAULT_SHOP).filter(shown),
+    shop: (shopRows.length || options.custom.shop ? shopRows.map(toItem) : DEFAULT_SHOP.map((d) => ({ ...d, orderKey: `def:${d.key}` }))).filter(shown),
     explore: (exploreRows.length || options.custom.drops
       ? exploreRows.map(toItem)
       : [...new Set((drops || []).map((d) => d.drop_name).filter(Boolean))].sort()
@@ -150,7 +181,7 @@ async function loadMenus() {
   return cached;
 }
 
-const FALLBACK = { shop: DEFAULT_SHOP, explore: [], lookHidden: new Set(), options: DEFAULT_MENU_OPTIONS };
+const FALLBACK = { shop: DEFAULT_SHOP.map((d) => ({ ...d, orderKey: `def:${d.key}` })), explore: [], lookHidden: new Set(), options: DEFAULT_MENU_OPTIONS };
 
 export function useMenus() {
   const [menus, setMenus] = useState(cached || FALLBACK);
