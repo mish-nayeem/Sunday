@@ -16,7 +16,6 @@ import AddedSheet from '@/components/products/AddedSheet';
 import { useLiveSales, withSale } from '@/lib/pricing';
 import { jsonLd } from '@/lib/jsonLd';
 import { productSchema } from '@/lib/productSchema';
-import { jumpToTop } from '@/lib/smoothScroll';
 
 // Three scrolling columns need room; below this the page stacks.
 const WIDE = '(min-width: 1024px)';
@@ -143,7 +142,8 @@ export default function ProductDetail() {
       }
     };
     load();
-    jumpToTop();
+    // A new product starts at the top, and Back returns to where it was:
+    // both done by ScrollToTop (the address changes with the product).
     return () => { cancelled = true; };
   }, [id]);
 

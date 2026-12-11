@@ -76,6 +76,14 @@ export function scrollToTarget(target, { offset = 0, block = 'start' } = {}) {
   else target?.scrollIntoView?.({ behavior: 'smooth', block });
 }
 
+// Straight to a pixel position, no glide (Back returning to where you were).
+export function jumpTo(y) {
+  if (lenis) {
+    lenis.resize();
+    lenis.scrollTo(Math.max(0, y), { immediate: true, force: true });
+  } else window.scrollTo(0, Math.max(0, y));
+}
+
 // A new page starts at the top, with no glide.
 export function jumpToTop() {
   if (lenis) {
