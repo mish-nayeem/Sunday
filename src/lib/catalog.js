@@ -39,6 +39,15 @@ export const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'];
 // Outside Dhaka also pays Tk 200 up front by bKash (see Checkout).
 export const DELIVERY = { insideDhaka: 80, outsideDhaka: 150, outsideAdvance: 200 };
 
+// The photos a product's shop card slides through: the ones the admin
+// picked for the card (Products → IMAGES → On card), in the order picked —
+// any no longer among its photos left out — else every photo, in order.
+export function cardImages(product) {
+  const all = (product?.images || []).filter(Boolean);
+  const picked = (Array.isArray(product?.card_images) ? product.card_images : []).filter((u) => all.includes(u));
+  return picked.length ? [...new Set(picked)] : all;
+}
+
 export function sectionFor(category) {
   return SECTIONS.find((s) => s.categories.includes(category));
 }

@@ -67,6 +67,7 @@ function fromRow(row) {
     colourGroup: row.colour_group ?? '',
     infoSections: foldsOf(row).map((f) => ({ ...f })),
     imageFocus: row.image_focus ?? {},
+    cardImages: Array.isArray(row.card_images) ? row.card_images : [],
     publishAt: toLocalInput(row.publish_at),
   }
 }
@@ -140,6 +141,7 @@ function asNewColour(row, ids) {
     variant: '',
     images: [],
     imageFocus: {},
+    cardImages: [],
     sizesOut: [],
     stock: counts ? Object.fromEntries((base.sizes || []).map((s) => [s, 0])) : null,
     // In the piece's colour group — a new one for the piece if it had none
@@ -428,7 +430,17 @@ export default function ProductForm({ existing, copyFrom = null, allProducts = [
   const finePointer = typeof window !== 'undefined' && window.matchMedia?.('(pointer: fine)').matches
 
   function removeImage(url) {
-    setP((prev) => ({ ...prev, images: prev.images.filter((i) => i !== url) }))
+    setP((prev) => ({ ...prev, images: prev.images.filter((i) => i !== url), cardImages: (prev.cardImages || []).filter((i) => i !== url) }))
+  }
+
+  // "On card": the shop card shows only the photos tapped here, in the order
+  // tapped (1, 2, 3…). Tap again to take one off; none tapped = every photo.
+  const cardPicked = (p.cardImages || []).filter((u) => p.images.includes(u))
+  function toggleCard(url) {
+    setP((prev) => {
+      const list = (prev.cardImages || []).filter((u) => prev.images.includes(u))
+      return { ...prev, cardImages: list.includes(url) ? list.filter((u) => u !== url) : [...list, url] }
+    })
   }
 
   function moveImage(index, dir) {
@@ -659,7 +671,7 @@ export default function ProductForm({ existing, copyFrom = null, allProducts = [
         <Box
           title="IMAGES"
           wide
-          tip={<>Upload every angle of the piece: <strong>front, back, a close-up, then folded or worn</strong>. The <strong>MAIN</strong> photo is the shop card; the <strong>second</strong> one shows when a customer hovers the card. On the product page all photos stack in the middle column in this order. Best size: portrait <strong>4:5</strong> (e.g. 1600 × 2000 px) on a plain light background, so every card lines up. Drag a photo (or its ⠿) to a new place, use ← →, or "Set as main". Photos can also be dragged in from the computer. <strong>✥ Adjust</strong> moves and zooms a photo inside its card.</>}
+          tip={<>Upload every angle of the piece: <strong>front, back, a close-up, then folded or worn</strong>. The <strong>MAIN</strong> photo is the shop card; the <strong>second</strong> one shows when a customer hovers the card. <strong>+ Card</strong>: tap the photos the shop card should show, in the order it should show them (Card 1 first); untapped ones stay on the product page only. None tapped = every photo. On the product page all photos stack in the middle column in this order. Best size: portrait <strong>4:5</strong> (e.g. 1600 × 2000 px) on a plain light background, so every card lines up. Drag a photo (or its ⠿) to a new place, use ← →, or "Set as main". Photos can also be dragged in from the computer. <strong>✥ Adjust</strong> moves and zooms a photo inside its card.</>}
         >
           <div
             className={`pf-images ${dropping ? 'dropping' : ''}`}
@@ -686,6 +698,15 @@ export default function ProductForm({ existing, copyFrom = null, allProducts = [
                 </div>
                 <button
                   type="button"
+                  className={`pf-img-card mono ${cardPicked.includes(url) ? 'on' : ''}`}
+                  onClick={() => toggleCard(url)}
+                  aria-pressed={cardPicked.includes(url)}
+                  title={cardPicked.includes(url) ? 'On the shop card — tap to take it off' : 'Tap to show this photo on the shop card'}
+                >
+                  {cardPicked.includes(url) ? `Card ${cardPicked.indexOf(url) + 1}` : '+ Card'}
+                </button>
+                <button
+                  type="button"
                   className={`pf-img-adjust mono ${p.imageFocus?.[url] ? 'set' : ''} ${adjusting === url ? 'on' : ''}`}
                   onClick={() => setAdjusting((a) => (a === url ? null : url))}
                   title="Move and zoom the photo inside its card, like a Facebook cover"
@@ -707,6 +728,14 @@ export default function ProductForm({ existing, copyFrom = null, allProducts = [
               />
             </label>
           </div>
+
+          {p.images.length > 1 && (
+            <div className="pf-card-note mono" data-card-note>
+              {cardPicked.length
+                ? <>Shop card: {cardPicked.length} of {p.images.length} photos, in the order Card 1, 2… <button type="button" className="pf-card-reset" onClick={() => setP((prev) => ({ ...prev, cardImages: [] }))}>Show all</button></>
+                : <>Shop card: all {p.images.length} photos, in this order. Tap <b>+ Card</b> on the photos to show only those, in the order you tap them.</>}
+            </div>
+          )}
 
           {/* The photo in the shop card's own shape (4:5), dragged until the
               part you want is in frame — a small or wide photo then fills

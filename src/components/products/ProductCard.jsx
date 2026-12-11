@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { imgUrl } from '@/lib/storage';
 import { focusStyle, focusZoom } from '@/lib/focus';
 import QuickAdd from './QuickAdd';
-import { isSoldOut, formatPrice } from '@/lib/catalog';
+import { isSoldOut, formatPrice, cardImages } from '@/lib/catalog';
 import { useLiveSales, withSale } from '@/lib/pricing';
 
 // Grid tile: photo on a quiet ground, name left and price right underneath
@@ -14,7 +14,8 @@ import { useLiveSales, withSale } from '@/lib/pricing';
 // shown as small swatches under the price.
 export default function ProductCard({ product: raw, colours = [] }) {
   const product = withSale(raw, useLiveSales());
-  const images = (product.images || []).filter(Boolean);
+  // The photos picked for the card in the admin, in their order (else all).
+  const images = cardImages(product);
   const n = images.length;
   const srcOf = (src) => imgUrl(src, Math.min(2000, Math.round(600 * focusZoom(product.image_focus?.[src]))));
 
