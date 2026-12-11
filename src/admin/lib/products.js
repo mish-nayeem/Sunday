@@ -71,7 +71,9 @@ export function oneColourEach(list, inStock = () => true) {
 // The photos a card slides through on hover: the product's own, so the
 // card shows that colour only — the other colours are on the product page.
 export function cardPhotos(product) {
-  return (product.images || []).filter(Boolean)
+  const all = (product.images || []).filter(Boolean)
+  const picked = (product.cardImages || product.card_images || []).filter((u) => all.includes(u))
+  return picked.length ? [...new Set(picked)] : all
 }
 
 // Admin: saves the ALL page order — ids top to bottom.

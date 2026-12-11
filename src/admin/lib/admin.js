@@ -991,6 +991,14 @@ function slugify(text) {
 // The UI keeps products in the camelCase shape the storefront uses; the table
 // is snake_case. Converting here keeps the form components unaware of the
 // column names.
+function cardImagesRow(p) {
+  const images = p.images ?? []
+  const picked = [...new Set((p.cardImages || []).filter((u) => images.includes(u)))]
+  if (!picked.length) return null
+  if (picked.length === images.length && picked.every((u, i) => u === images[i])) return null
+  return picked
+}
+
 function toRow(p, isNewRecord) {
   const stock = p.stock && Object.keys(p.stock).length ? p.stock : null
   const quantity = stock ? Object.values(stock).reduce((n, v) => n + (Number(v) || 0), 0) : null
@@ -1015,6 +1023,9 @@ function toRow(p, isNewRecord) {
     details: p.details ?? '',
     size_chart: p.sizeChart ?? null,
     colour_group: p.colourGroup?.trim() || null,
+    // The card's own photos, in the order picked; none picked (or all of
+    // them in photo order) saves as null: every photo.
+    card_images: cardImagesRow(p),
     image_focus: Object.fromEntries(Object.entries(p.imageFocus || {}).filter(([url]) => (p.images || []).includes(url))),
     publish_at: fromLocalInput(p.publishAt),
   }
