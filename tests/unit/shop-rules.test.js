@@ -122,6 +122,11 @@ describe('canonical addresses (the site and the worker share this)', () => {
     expect(canonicalPath('/shop', '?drop=Summer%20Drop&page=2')).toBe('/shop?drop=Summer%20Drop')
     expect(canonicalPath('/shop', '?category=all')).toBe('/shop')
   })
+
+  it('a product category (?type=) is a page of its own too', () => {
+    expect(canonicalPath('/shop', '?type=jeans&sort=price')).toBe('/shop?type=jeans')
+    expect(canonicalPath('/shop', '?drop=Summer&type=jeans')).toBe('/shop?drop=Summer')
+  })
 })
 
 describe('money on screen', () => {

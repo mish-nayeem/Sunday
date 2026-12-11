@@ -1,6 +1,7 @@
 import { withSecurityHeaders } from './security-headers.js';
 import { cleanShortLinks, cleanSlug } from '../src/lib/shortLinkRules.js';
 import { canonicalPath } from '../src/lib/canonical.js';
+import { SECTIONS } from '../src/lib/catalog.js';
 import { metaCatalog } from './metaCatalog.js';
 
 // Link previews for shared product and lookbook pages.
@@ -98,7 +99,7 @@ async function sitemap(url, env) {
     const cfgRes = await env.ASSETS.fetch(new Request(new URL('/og-config.json', url)));
     const cfg = cfgRes.ok ? await cfgRes.json() : {};
     if (cfg.url && cfg.key) {
-      const r = await fetch(`${cfg.url}/rest/v1/products?select=id,updated_at,created_at&order=created_at.desc`, {
+      const r = await fetch(`${cfg.url}/rest/v1/products?select=id,updated_at,created_at,category,drop_name&order=created_at.desc`, {
         headers: { apikey: cfg.key, Authorization: `Bearer ${cfg.key}` },
       });
       if (r.ok) products = await r.json();
@@ -127,12 +128,31 @@ async function sitemap(url, env) {
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
     ...SITEMAP_PAGES.map((p) => entry(p, null, p === '/' ? '1.0' : p === '/shop' ? '0.9' : '0.5')),
+    ...shopPages(products).map((path) => entry(path, null, '0.7')),
     ...products.map((p) => entry(`/product/${encodeURIComponent(p.id)}`, p.updated_at || p.created_at, '0.8')),
     ...lookbooks.map((d) => entry(`/lookbook/${encodeURIComponent(d)}`, null, '0.6')),
     '</urlset>',
     '',
   ].join('\n');
   return new Response(body, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
+}
+
+// The shop's own pages a product sits on, each its own page in Google (see
+// src/lib/canonical.js): its section (/shop?category=shirt), its product
+// category (/shop?type=jeans) and its drop (/shop?drop=…). Only ones with a
+// product on them; a category that is a whole section by itself (Polos is
+// just polo) is listed once, as the section.
+export function shopPages(products) {
+  const list = Array.isArray(products) ? products : [];
+  const cats = new Set(list.map((p) => String(p.category || '').trim()).filter(Boolean));
+  const drops = new Set(list.map((p) => String(p.drop_name || '').trim()).filter(Boolean));
+  const sections = SECTIONS.filter((s) => s.categories.some((c) => cats.has(c)));
+  const whole = new Set(SECTIONS.filter((s) => s.categories.length === 1).map((s) => s.categories[0]));
+  return [
+    ...sections.map((s) => canonicalPath('/shop', `?category=${encodeURIComponent(s.key)}`)),
+    ...[...cats].filter((c) => !whole.has(c)).sort().map((c) => canonicalPath('/shop', `?type=${encodeURIComponent(c)}`)),
+    ...[...drops].sort().map((d) => canonicalPath('/shop', `?drop=${encodeURIComponent(d)}`)),
+  ];
 }
 
 function escapeXml(s) {

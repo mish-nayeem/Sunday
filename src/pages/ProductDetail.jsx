@@ -15,6 +15,7 @@ import StickyBuyBar from '@/components/products/StickyBuyBar';
 import AddedSheet from '@/components/products/AddedSheet';
 import { useLiveSales, withSale } from '@/lib/pricing';
 import { jsonLd } from '@/lib/jsonLd';
+import { productSchema } from '@/lib/productSchema';
 import { jumpToTop } from '@/lib/smoothScroll';
 
 // Three scrolling columns need room; below this the page stacks.
@@ -200,20 +201,7 @@ export default function ProductDetail() {
 
   return (
     <div>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd({
-        '@context': 'https://schema.org',
-        '@type': 'Product',
-        name: product.name,
-        description: product.description,
-        image: product.images,
-        brand: { '@type': 'Brand', name: 'SUNDAY' },
-        offers: {
-          '@type': 'Offer',
-          price: product.price,
-          priceCurrency: 'BDT',
-          availability: soldOut ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
-        },
-      }) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(productSchema(product, { origin: window.location.origin, soldOut })) }} />
 
       {wide ? (
         // Desktop: details | photos | buy box, with wide gaps either side of

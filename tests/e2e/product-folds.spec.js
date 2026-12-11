@@ -88,3 +88,18 @@ test('admin: add an own fold, move it to the top, save', async ({ page }) => {
     { kind: 'sizing', title: 'Sizing', body: '' },
   ])
 })
+
+test('the product page tells Google its address, condition, delivery and exchange policy', async ({ page }) => {
+  await mock(page, base)
+  await page.goto(`/product/${ID}`)
+  await expect(page.getByRole('button', { name: 'Product details' })).toBeVisible()
+  // index.html carries the shop's own (Organization); the product's is its own block.
+  const blocks = await page.locator('script[type="application/ld+json"]').allTextContents()
+  const data = blocks.map((t) => JSON.parse(t)).find((d) => d['@type'] === 'Product')
+  const origin = new URL(page.url()).origin
+  expect(data).toBeTruthy()
+  expect(data.url).toBe(`${origin}/product/${ID}`)
+  expect(data.offers.itemCondition).toBe('https://schema.org/NewCondition')
+  expect(data.offers.shippingDetails).toHaveLength(2)
+  expect(data.offers.hasMerchantReturnPolicy.merchantReturnDays).toBe(3)
+})
