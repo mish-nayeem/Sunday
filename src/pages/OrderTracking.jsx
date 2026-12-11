@@ -64,7 +64,6 @@ export default function OrderTracking() {
       {/* The page's title on the paper itself, no band of its own colour. */}
       <div className="py-16 md:py-20 px-5 md:px-10" data-page-head>
         <div className="max-w-2xl mx-auto text-center">
-          <p className="text-[11px] tracking-[0.3em] uppercase text-sand mb-3">Track Your Order</p>
           <h1 className="text-3xl md:text-4xl font-light tracking-wide">Where's My Order?</h1>
         </div>
       </div>
@@ -90,7 +89,9 @@ export default function OrderTracking() {
           <button
             type="submit"
             disabled={searching}
-            className="bg-wine text-white px-6 py-3 flex items-center gap-2 text-[11px] tracking-[0.15em] uppercase hover:bg-wine/90 transition-colors disabled:opacity-50"
+            // Black, like ADD TO BAG.
+            className="bg-ink text-white px-6 py-3 flex items-center justify-center gap-2 text-[11px] tracking-[0.15em] uppercase hover:bg-ink/85 transition-colors disabled:opacity-50"
+            data-track-button
           >
             <Search size={14} /> {searching ? '...' : 'Track'}
           </button>
