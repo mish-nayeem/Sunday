@@ -190,7 +190,7 @@ html, body {
   background-image: var(--paper-grain);
   background-size: 220px 220px;
   background-blend-mode: multiply;
-  border: 1px solid #E4E2DF;
+  border: 1px solid #C9C4BC;
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
 }
 

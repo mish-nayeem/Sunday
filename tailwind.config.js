@@ -13,7 +13,9 @@ module.exports = {
   			ink: '#000000',
   			stone: '#F1F0EE',
   			graphite: '#6E6E6E',
-  			rule: '#E4E2DF',
+  			// The fine lines (borders, dividers): a grey dark enough to read on
+  			// the paper (#E4E2DF was nearly lost on it).
+  			rule: '#C9C4BC',
   			coral: '#FF7254',
   			ivory: '#F7F5F2',
   			charcoal: '#1C1C1C',
