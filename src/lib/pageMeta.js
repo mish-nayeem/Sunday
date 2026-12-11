@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { canonicalPath } from './canonical.js';
+import { SECTIONS, CATEGORY_LABELS } from './catalog.js';
 
 // Each page's own browser-tab title, meta description and canonical
 // address. Google runs the site's JavaScript, so these are what it indexes.
@@ -31,11 +32,14 @@ export function shopMeta(search) {
   const words = (v) => String(v || '').replace(/\+/g, ' ').trim();
   const drop = words(q.get('drop'));
   const cat = words(q.get('category'));
+  const type = words(q.get('type'));
   if (drop) return { title: drop, description: `The ${drop} drop from SUNDAY. Cash on Delivery all over Bangladesh.` };
-  if (cat && cat.toLowerCase() !== 'all') {
-    const name = cat.replace(/(^|[\s-])\S/g, (c) => c.toUpperCase());
-    return { title: `${name} for men`, description: `SUNDAY ${name.toLowerCase()}: premium menswear from Bangladesh. Cash on Delivery all over Bangladesh.` };
-  }
+  const titled = (key) => key.replace(/_/g, ' ').replace(/(^|[\s-])\S/g, (c) => c.toUpperCase());
+  const forMen = (name) => ({ title: `${name} for men`, description: `SUNDAY ${name.toLowerCase()}: premium menswear from Bangladesh. Cash on Delivery all over Bangladesh.` });
+  // A section (Shirts, Trousers…) or a product category (Jeans, Bags…), by
+  // its own name.
+  if (cat && cat.toLowerCase() !== 'all') return forMen(SECTIONS.find((s) => s.key === cat.toLowerCase())?.label || titled(cat));
+  if (type) return forMen(CATEGORY_LABELS[type.toLowerCase()] || titled(type));
   return PAGE_META['/shop'];
 }
 
