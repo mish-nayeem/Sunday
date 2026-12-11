@@ -316,13 +316,10 @@ export default function ProductDetail() {
       {recent.length > 0 && (
         <section className={`px-4 md:px-6 ${related.length ? '' : 'pt-8 md:pt-10'} pb-28 md:pb-12`}>
           <h2 className="font-heading text-[22px] md:text-[26px] mb-4">Recently viewed</h2>
-          {/* One row, swiped sideways. */}
-          <div className="-mx-4 md:-mx-6 px-4 md:px-6 flex gap-1.5 overflow-x-auto snap-x snap-mandatory hide-scrollbar" data-recent-row>
-            {recent.map((p) => (
-              <div key={p.id} className="shrink-0 w-[44%] md:w-[23%] snap-start">
-                <ProductCard product={p} />
-              </div>
-            ))}
+          {/* Two to a row on a phone, four on a computer, like You may also
+              like: whole photos, never one cut off at the edge (at most four). */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-x-1.5 gap-y-8" data-recent-grid>
+            {recent.map((p) => <ProductCard key={p.id} product={p} />)}
           </div>
         </section>
       )}
