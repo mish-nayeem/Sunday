@@ -18,3 +18,13 @@ for (const path of ['/wishlist', '/order-tracking', '/contact']) {
     }
   })
 }
+
+test('Track an order: just the title, and a black Track button', async ({ page }) => {
+  await page.route(SB, (route) => { const one = (route.request().headers().accept || '').includes('vnd.pgrst.object'); return route.fulfill({ contentType: 'application/json', body: one ? 'null' : '[]' }) })
+  await page.goto('/order-tracking')
+  const head = page.locator('[data-page-head]')
+  await expect(head).toHaveText("Where's My Order?")
+  await expect(page.getByText(/track your order/i)).toHaveCount(0)
+  await expect(page.locator('[data-track-button]')).toHaveCSS('background-color', 'rgb(0, 0, 0)')
+  if (process.env.TRACK_SHOT) await page.screenshot({ path: process.env.TRACK_SHOT })
+})
