@@ -111,6 +111,18 @@ test('the lines under the folds are the light grey of the size box', async ({ pa
   })
   await page.goto(`/product/${ID}`)
   const fold = page.getByRole('button', { name: 'Sizing' }).locator('..')
-  // #E4E2DF, the rule grey the size box uses.
-  await expect(fold).toHaveCSS('border-bottom-color', 'rgb(228, 226, 223)')
+  // #C9C4BC, the rule grey the size box uses.
+  await expect(fold).toHaveCSS('border-bottom-color', 'rgb(201, 196, 188)')
+})
+
+test('lines read on the paper: the rule grey is #C9C4BC', async ({ page }) => {
+  await page.route(/supabase\.co\//, (route) => route.fulfill({ contentType: 'application/json', body: (route.request().headers().accept || '').includes('vnd.pgrst.object') ? 'null' : '[]' }))
+  await page.goto('/shop')
+  const probe = await page.evaluate(() => {
+    const el = document.createElement('div')
+    el.className = 'border border-rule'
+    document.body.appendChild(el)
+    return getComputedStyle(el).borderTopColor
+  })
+  expect(probe).toBe('rgb(201, 196, 188)')
 })

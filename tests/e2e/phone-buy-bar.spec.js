@@ -116,4 +116,8 @@ test('the size list doesn\'t say how many are left; a sold-out size says Notify 
   await expect(bar.getByRole('button', { name: /^M$/ })).toBeVisible()
   await expect(bar).not.toContainText('left')
   await expect(bar.getByRole('button', { name: /^XL$/ })).toContainText('Notify me')
+  // Tapped: the email box says the size is sold out once, not twice.
+  await bar.getByRole('button', { name: /^XL$/ }).click()
+  await expect(bar.getByPlaceholder('Email address')).toBeVisible()
+  await expect(bar.getByText(/Size XL is sold out/)).toHaveCount(1)
 })

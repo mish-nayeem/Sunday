@@ -111,11 +111,11 @@ export default function StickyBuyBar({ product, buy, inline = false, away = fals
         ? 'md:hidden mt-5'
         : `md:hidden fixed inset-x-0 bottom-0 z-40 bg-white border-t border-rule px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] transition-transform duration-300 ${away ? 'translate-y-full pointer-events-none' : 'translate-y-0'}`}
     >
-      {/* A sold-out size tapped: the email for when it's back. */}
+      {/* A sold-out size tapped: the email for when it's back (the form
+          itself says the size is sold out, once). */}
       {buy.waitSize && (
         <div className="mb-3 border border-rule p-3 relative">
           <button type="button" onClick={buy.clearWait} aria-label="Close" className="absolute top-1 right-2 text-graphite text-[16px]">×</button>
-          <p className="text-[12px] mb-1">Size {buy.waitSize} is sold out — we'll email you when it's back.</p>
           <RestockForm key={buy.waitSize} product={product} size={buy.waitSize} />
         </div>
       )}
