@@ -17,6 +17,10 @@ ${lines.join('\n')}
 # Vite's hashed bundles never change under the same name — cache them for a year.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# The web fonts: same name across builds, so a month, not a year.
+/fonts/*
+  Cache-Control: public, max-age=2592000
 `
 )
 console.log(`[headers] Wrote ${lines.length} security headers to public/_headers.`)

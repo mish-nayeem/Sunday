@@ -5,7 +5,7 @@ import { getCartCount, subscribeCart, openCartDrawer } from '@/lib/cartStore';
 import { useAuth } from '@/lib/AuthContext';
 import { useMenus, dropLink, arrangeShop, extraOn, SHOP_EXTRAS } from '@/lib/menus';
 import SearchOverlay from './SearchOverlay';
-import logo from '@/assets/logo.png';
+import logo from '@/assets/logo.webp';
 
 // The person icon: Log in when signed out; signed in, a small box that slides
 // in from the right edge with the account's email, its shortcuts and Sign out.
@@ -157,7 +157,7 @@ export default function Header() {
           </button>
 
           <Link to="/" className="absolute left-1/2 -translate-x-1/2" aria-label="SUNDAY home">
-            <img src={logo} alt="SUNDAY" className="h-6 md:h-7 w-auto" />
+            <img src={logo} alt="SUNDAY" width="360" height="109" fetchpriority="high" className="h-6 md:h-7 w-auto" />
           </Link>
 
           <div className="flex items-center gap-1 md:gap-3 -mr-1.5">

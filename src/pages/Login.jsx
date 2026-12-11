@@ -4,7 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/lib/AuthContext';
 import { isAdminEmail } from '@/lib/adminEmail';
-import logo from '@/assets/logo.png';
+import logo from '@/assets/logo.webp';
 
 const RESEND_AFTER = 60; // seconds
 

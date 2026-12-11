@@ -50,10 +50,15 @@ export default defineConfig(({ command, mode }) => {
         output: {
           // Big libraries get their own files: they change far less often
           // than the site's code, so returning visitors keep them cached.
-          manualChunks: {
-            react: ['react', 'react-dom', 'react-router-dom'],
-            supabase: ['@supabase/supabase-js'],
-            motion: ['framer-motion'],
+          // By the file's own package: React's JSX helper goes with React.
+          // (Listed by name, Rollup put it in the motion file, and every page
+          // then loaded framer-motion, used only on a few, just for it.)
+          manualChunks(id) {
+            if (!id.includes('/node_modules/')) return undefined;
+            if (/\/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom|@remix-run)\//.test(id)) return 'react';
+            if (/\/node_modules\/@supabase\//.test(id)) return 'supabase';
+            if (/\/node_modules\/(framer-motion|motion-dom|motion-utils)\//.test(id)) return 'motion';
+            return undefined;
           },
         },
       },
