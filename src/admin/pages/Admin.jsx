@@ -54,6 +54,7 @@ import MenuManager from '../components/MenuManager.jsx'
 import AccountsManager from '../components/AccountsManager.jsx'
 import TodayPanel from '../components/TodayPanel.jsx'
 import UsageBox, { UsageWarning } from '../components/UsageBox.jsx'
+import BillSplitBox from '../components/BillSplitBox.jsx'
 import CommandSearch from '../components/CommandSearch.jsx'
 import ShopTilesManager from '../components/ShopTilesManager.jsx'
 import LookbookManager from '../components/LookbookManager.jsx'
@@ -2033,6 +2034,7 @@ export default function Admin() {
               />
             )}
             {overviewSub === 'today' && <div style={{ marginTop: 'var(--gap)' }}><UsageBox /></div>}
+            {overviewSub === 'today' && <div style={{ marginTop: 'var(--gap)' }}><BillSplitBox /></div>}
 
             {overviewSub === 'stats' && <KeyStats orders={orders} onOpenOrders={openOrders} />}
 
