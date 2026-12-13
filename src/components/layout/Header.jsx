@@ -199,7 +199,7 @@ export default function Header() {
           // Opens the way the bag does, from its own side: a box under the
           // header with a gap all round and a fine border, sliding in and
           // fading up together.
-          className={`absolute left-3 top-14 md:top-16 max-h-[calc(100dvh-5rem)] w-[calc(100%-2.5rem)] max-w-[450px] bg-[#F7F3EC] paper-grain text-ink border border-rule shadow-lg flex flex-col overflow-hidden transition-all duration-500 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] ${menuOpen ? 'translate-x-0 opacity-100' : '-translate-x-[calc(100%+1rem)] opacity-0'}`}
+          className={`absolute left-3 top-14 md:top-16 max-h-[calc(100dvh-5rem)] w-[calc(100%-2.5rem)] max-w-[450px] bg-[var(--paper-tone)] paper-grain text-ink border border-rule shadow-lg flex flex-col overflow-hidden transition-all duration-500 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] ${menuOpen ? 'translate-x-0 opacity-100' : '-translate-x-[calc(100%+1rem)] opacity-0'}`}
         >
           <div className="relative grid grid-cols-[1fr_1fr_auto] h-16 shrink-0 bg-[#EFE8DC] paper-grain" role="tablist">
             {[['shop', 'Shop'], ['explore', 'Media']].map(([key, label]) => (
