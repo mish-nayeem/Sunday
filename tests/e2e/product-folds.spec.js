@@ -58,7 +58,7 @@ test.describe('on a computer', () => {
   await page.getByRole('button', { name: 'Size guide' }).filter({ visible: true }).first().click()
   const card = page.getByRole('dialog', { name: 'Size guide' }).locator('.size-guide-paper')
   await expect(card).toBeVisible()
-  await expect(card).toHaveCSS('background-color', 'rgb(241, 240, 229)')
+  await expect(card).toHaveCSS('background-color', 'rgb(247, 243, 236)')
   await expect(card).toHaveCSS('background-image', /^url\("data:image\/svg\+xml/)
   await expect(card).toHaveCSS('background-blend-mode', 'multiply')
   if (process.env.SIZE_SHOT) await page.screenshot({ path: process.env.SIZE_SHOT })
