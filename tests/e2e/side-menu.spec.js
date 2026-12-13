@@ -44,5 +44,5 @@ test('the ☰ menu is on the same paper as the page, its tab row too', async ({ 
     await expect(el).toHaveCSS('background-image', /^url\("data:image\/svg\+xml/)
     await expect(el).toHaveCSS('background-blend-mode', 'multiply')
   }
-  await expect(panel).toHaveCSS('background-color', 'rgb(247, 243, 236)')
+  await expect(panel).toHaveCSS('background-color', 'rgb(241, 240, 229)')
 })
