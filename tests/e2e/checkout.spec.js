@@ -200,7 +200,7 @@ test('the login page is on the paper, and its email box has one border when type
   await page.goto('/login')
   const root = page.locator('.paper-site')
   await expect(root).toHaveCount(1)
-  await expect(root).toHaveCSS('background-color', 'rgb(241, 240, 229)')
+  await expect(root).toHaveCSS('background-color', 'rgb(247, 243, 236)')
   const email = page.locator('#email')
   await email.focus()
   expect(await email.evaluate((el) => { const c = getComputedStyle(el); return c.outlineStyle === 'none' || c.outlineWidth === '0px' || c.outlineColor === 'rgba(0, 0, 0, 0)' })).toBe(true)
