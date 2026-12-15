@@ -45,6 +45,7 @@ import { isAdminRequest, toPauseOrder } from '../_shared/admin.ts'
 
 import * as Sentry from 'npm:@sentry/deno@^8'
 import { fetchWithTimeout } from '../_shared/http.ts'
+import { FINAL_ORDER_STATUSES, splitBatch } from '../_shared/courierSync.ts'
 
 // defaultIntegrations: false — the Deno SDK doesn't instrument Deno.serve,
 // so without this, scope (tags, context) from one request could bleed into
@@ -363,19 +364,24 @@ Deno.serve(async (req) => {
         .select('order_id, courier, consignment_id, courier_status')
         .not('consignment_id', 'is', null)
         .not('courier', 'is', null)
-        .not('status', 'in', '(cancelled,returned)')
+        .not('status', 'in', `(${FINAL_ORDER_STATUSES.join(',')})`)
         .gte('created_at', since)
         .order('courier_synced_at', { ascending: true, nullsFirst: true })
         .limit(40)
       if (error) throw new Error(error.message)
 
-      // Done with: nothing more will happen to these parcels.
-      const settled = (st: string) => /^(delivered|partial.?deliver\w*|cancelled|pickup.?cancel\w*|returned?|paid.?return)$/i.test(st.replace(/_approval_pending$/i, '').trim())
+      // Settled parcels go to the back of the queue (see _shared/courierSync).
+      const { ask, skip } = splitBatch(open || [])
+      if (skip.length) {
+        await supabase.from('orders').update({ courier_synced_at: new Date().toISOString() }).in('order_id', skip.map((o) => o.order_id))
+      }
+      // Asked about (or not askable), it moves to the back too — a parcel the
+      // courier keeps erroring on mustn't hold the front of the queue either.
+      const touch = (id: string) => supabase.from('orders').update({ courier_synced_at: new Date().toISOString() }).eq('order_id', id)
       let checked = 0, changed = 0, failed = 0
-      for (const o of open || []) {
-        if (o.courier_status && settled(String(o.courier_status))) continue
+      for (const o of ask) {
         const provider = providers[o.courier]
-        if (!provider) continue
+        if (!provider) { await touch(o.order_id); continue }
         try {
           const status = await provider.fetchStatus(o.consignment_id)
           checked++
@@ -389,9 +395,10 @@ Deno.serve(async (req) => {
         } catch (e) {
           failed++
           console.warn('[courier] sync', o.order_id, String((e as Error)?.message ?? e).slice(0, 160))
+          await touch(o.order_id)
         }
       }
-      return json({ checked, changed, failed })
+      return json({ checked, changed, failed, skipped: skip.length })
     }
 
     // ---- Admin only ----
